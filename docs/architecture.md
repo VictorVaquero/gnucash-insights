@@ -164,10 +164,10 @@ except where a data-layer change here required a corresponding change there.
 - **Security headers**: set in this repo's own `vercel.json` — CSP, `X-Frame-Options`,
   `X-Content-Type-Options`, `Referrer-Policy` — plus the SPA-fallback rewrite so
   client-side routes resolve on direct load/refresh.
-- **Legacy AWS hosting**: the app previously deployed to an S3 bucket + CloudFront
-  (distribution `E5ZMBYGUCPRWJ`). That infrastructure is verified-unused but not yet torn
-  down (needs a manual step outside this repo). The unrelated `victor-mycash` S3 bucket
-  (raw financial data files, feeds `cashpy-processor`) is unaffected either way.
+- **Old AWS hosting (removed)**: the app previously deployed to S3 + CloudFront. The
+  distribution `E5ZMBYGUCPRWJ` and the bucket `victorvaquero.dashboard.net` were deleted
+  on 2026-12-13. The unrelated `victor-mycash` S3 bucket (raw financial data files, feeds
+  `cashpy-processor`) is still in use.
 
 ## Spec-kit history
 
