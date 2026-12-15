@@ -7,15 +7,16 @@ import {
   SignUpCommand,
   type InitiateAuthCommandInput,
 } from "@aws-sdk/client-cognito-identity-provider";
-import { z } from "zod";
+// zod/mini tree-shakes; the full build alone pushed the main bundle over its size budget.
+import * as z from "zod/mini";
 
 import rawConfig from "../config.json";
 
 const configSchema = z.object({
-  region: z.string().min(1),
-  userPoolId: z.string().min(1),
-  clientId: z.string().min(1),
-  cognitoUrl: z.string().min(1),
+  region: z.string().check(z.minLength(1)),
+  userPoolId: z.string().check(z.minLength(1)),
+  clientId: z.string().check(z.minLength(1)),
+  cognitoUrl: z.string().check(z.minLength(1)),
 });
 
 const parsedConfig = configSchema.safeParse(rawConfig);

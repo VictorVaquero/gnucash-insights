@@ -26,11 +26,13 @@ import { formatNumber } from "@/common/utils.ts";
 
 const StatRow = (props: { icon: IconDefinition; label: string; value: ReactNode }) => (
   <div className="flex items-center justify-between gap-4 py-2.5 border-b border-border last:border-b-0">
-    <span className="flex items-center gap-2.5 text-muted-foreground">
+    <span className="flex shrink-0 items-center gap-2.5 text-muted-foreground">
       <FontAwesomeIcon icon={props.icon} className="w-4 text-center" />
       {props.label}
     </span>
-    <span className="font-medium text-foreground tabular-nums">{props.value}</span>
+    <span className="min-w-0 break-all text-right font-medium text-foreground tabular-nums">
+      {props.value}
+    </span>
   </div>
 );
 
