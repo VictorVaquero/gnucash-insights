@@ -170,8 +170,8 @@ export const NetWorthTrendPlot = () => {
   const data = useMemo(() => {
     if (rawData) {
       return carryBalancesForward(rawData)
-        .filter((d) => d.date >= dateRange.from.toString())
-        .filter((d) => d.date <= dateRange.to.toString())
+        .filter((d) => d.date >= (dateRange.from.toISODate() ?? ""))
+        .filter((d) => d.date <= (dateRange.to.toISODate() ?? ""))
         .map((d) => ({ ...d, value: deflate(d.value, d.date) }));
     }
   }, [rawData, dateRange, deflate]);

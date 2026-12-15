@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { annualizedReturn, heldDays, isCashLike, spanDays } from "./-returns";
+import { annualizedReturn, heldDays, isCashLike, mentions, spanDays } from "./-returns";
 
 describe("isCashLike", () => {
   it("detects by name or pinned price", () => {
@@ -44,5 +44,14 @@ describe("heldDays", () => {
   it("ends closed positions at the last lot", () => {
     expect(heldDays(lots, true, "2025-01-01")).toBe(60);
     expect(heldDays(lots, false, "2025-01-01")).toBe(366);
+  });
+});
+
+describe("mentions", () => {
+  it("matches the holding name as a whole word, ignoring case and accents", () => {
+    expect(mentions("Intereses letras (Banco de España)", "Letras")).toBe(true);
+    expect(mentions("Intereses Depósito", "Deposito")).toBe(true);
+    expect(mentions("Intereses cuenta de ahorros", "Deposito")).toBe(false);
+    expect(mentions("Deletras SL", "Letras")).toBe(false);
   });
 });

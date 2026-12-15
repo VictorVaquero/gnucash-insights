@@ -15,6 +15,7 @@ import {
   YAxis,
 } from "recharts";
 
+import { outlierDomain } from "@/common/chartDomain";
 import { formatCurrency, twStyles, useIsNarrowViewport } from "@/common/utils.ts";
 import { ChartKeyValue } from "@/components/charts/ChartKeyValue";
 import { ChartTooltip } from "@/components/charts/ChartTooltip";
@@ -158,6 +159,8 @@ const DrawMonthlyIncomeExpensesPlot = ({ data }: { data: PlotData[] }) => {
             tickLine={false}
             tickFormatter={yTickFormatter}
             width={margin.left}
+            domain={outlierDomain(chartData.flatMap((d) => [d.income, d.expenses]))}
+            allowDataOverflow
           />
           <RechartsTooltip content={renderTooltipContent} />
           <Bar dataKey="netAbs" fillOpacity={0.4} isAnimationActive={false}>
@@ -214,8 +217,8 @@ export const IncomeExpensesPlot = () => {
   const data = useMemo(() => {
     if (income && expenses && taxes) {
       return buildIncomeExpenses(income, expenses, taxes, showTaxes, deflate)
-        .filter((d) => d.date >= dateRange.from.toString())
-        .filter((d) => d.date <= dateRange.to.toString());
+        .filter((d) => d.date >= (dateRange.from.toISODate() ?? ""))
+        .filter((d) => d.date <= (dateRange.to.toISODate() ?? ""));
     }
   }, [income, expenses, taxes, showTaxes, dateRange, deflate]);
 

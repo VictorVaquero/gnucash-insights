@@ -21,6 +21,20 @@ const customDateTime = customType<{ data: DateTime; driverData: string }>({
   },
 });
 
+/** Calendar-day columns are stored as "YYYY-MM-DD". Comparing them with a full timestamp would
+ * sort the day itself before the bound, so a range starting on the 1st would skip the 1st. */
+const customDate = customType<{ data: DateTime; driverData: string }>({
+  dataType() {
+    return "DateTime";
+  },
+  fromDriver(value: string): DateTime {
+    return DateTime.fromISO(value);
+  },
+  toDriver(value: DateTime): string {
+    return value.toISODate() ?? "";
+  },
+});
+
 export const metaTable = sqliteTable("meta", {
   countBook: integer(),
   parsedDate: text(),
@@ -99,7 +113,7 @@ export const transactionsTable = sqliteTable("transactions", {
   id: text().primaryKey(),
   dateEntered: customDateTime().notNull(),
   datePosted: customDateTime().notNull(),
-  ymdPosted: customDateTime().notNull(),
+  ymdPosted: customDate().notNull(),
   currencyId: text()
     .notNull()
     .references(() => commoditiesTable.id),
@@ -128,7 +142,7 @@ export const splitsTable = sqliteTable("splits", {
 export type Split = InferSelectModel<typeof splitsTable>;
 
 export const timeTable = sqliteTable("timetable", {
-  ymd: customDateTime().primaryKey(),
+  ymd: customDate().primaryKey(),
   year: integer().notNull(),
   month: integer().notNull(),
   day: integer().notNull(),

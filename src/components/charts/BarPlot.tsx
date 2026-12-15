@@ -603,6 +603,8 @@ function getNumericAxisProps({
   return {
     type: "number" as const,
     domain: yAxisDomain,
+    // A numeric bound is a cap: without this Recharts would stretch the axis past it.
+    allowDataOverflow: Array.isArray(yAxisDomain) && typeof yAxisDomain[1] === "number",
     tickFormatter: type === "percent" ? valueToPercent : valueFormatter,
     allowDecimals,
   };

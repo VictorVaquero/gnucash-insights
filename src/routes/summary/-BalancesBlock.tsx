@@ -6,6 +6,7 @@ import { KpiRow } from "@/components/KpiRow.tsx";
 import { useAuth } from "@/contexts/useAuthContext";
 import { splitSumOptions } from "@/db/queries/global";
 import { getConfig } from "@/db/utils";
+import { useBrokerCash } from "@/hooks/useBrokerCash";
 import { useBook, useDB } from "@/hooks/useDB";
 import { useLocale } from "@/hooks/useLocale";
 import { cn } from "@/lib/utils";
@@ -21,9 +22,12 @@ export const BalancesBlock = (props: { className?: string }) => {
   const { data: assets } = useQuery(splitSumOptions(db, bookId, [dbconf.assets]));
   const { data: investments } = useQuery(splitSumOptions(db, bookId, [dbconf.investments]));
   const { data: taxes } = useQuery(splitSumOptions(db, bookId, [dbconf.taxes]));
+  const brokerCash = useBrokerCash();
   const { locale } = useLocale();
   const { t } = useTranslation();
-  // Whatever the total holds that is not checking, savings or investments (cash, other accounts).
+  // Cash waiting in a broker account sits under Investments in the ledger but isn't invested.
+  const invested = (investments ?? 0) - brokerCash;
+  // Whatever the total holds that is not one of the rows above (cash, other accounts).
   const otherAssets = (assets ?? 0) - (checking ?? 0) - (savings ?? 0) - (investments ?? 0);
 
   return (
@@ -49,9 +53,16 @@ export const BalancesBlock = (props: { className?: string }) => {
         />
         <KpiRow
           name={t("summary.balances.investment")}
-          value={formatCurrency(investments ?? 0, locale, { compact: true })}
+          value={formatCurrency(invested, locale, { compact: true })}
           indent
         />
+        {Math.abs(brokerCash) >= 0.5 && (
+          <KpiRow
+            name={t("summary.balances.brokerCash")}
+            value={formatCurrency(brokerCash, locale, { compact: true })}
+            indent
+          />
+        )}
         {Math.abs(otherAssets) >= 0.5 && (
           <KpiRow
             name={t("summary.balances.otherAssets")}

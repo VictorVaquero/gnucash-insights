@@ -65,4 +65,17 @@ describe("buildPortfolioSeries", () => {
     expect(rows[0].value).toBeCloseTo(50);
     expect(rows.at(-1)?.value).toBeCloseTo(60);
   });
+
+  it("counts interest paid out elsewhere as return, without changing the value held", () => {
+    const rows = buildPortfolioSeries([
+      {
+        id: "bill",
+        lots: [lot("2024-01-01", 1000, 1000)],
+        priceHistory: [],
+        income: [{ date: "2024-12-01", value: 20 }],
+      },
+    ]);
+    expect(rows.at(-1)?.totalIndex).toBeCloseTo(102);
+    expect(rows.at(-1)?.value).toBeCloseTo(1000);
+  });
 });

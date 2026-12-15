@@ -48,10 +48,10 @@ export const MAX_DATE = DateTime.fromISO("2024-01-01T00:00:00.000Z", { setZone: 
 const ymd = (iso: string) => DateTime.fromISO(iso, { setZone: true });
 
 const timeRows = [
-  { ymd: "2023-01-15T00:00:00.000Z", year: 2023, month: 1, day: 15 },
-  { ymd: "2023-03-05T00:00:00.000Z", year: 2023, month: 3, day: 5 },
-  { ymd: "2023-06-10T00:00:00.000Z", year: 2023, month: 6, day: 10 },
-  { ymd: "2024-02-20T00:00:00.000Z", year: 2024, month: 2, day: 20 },
+  { ymd: "2023-01-15", year: 2023, month: 1, day: 15 },
+  { ymd: "2023-03-05", year: 2023, month: 3, day: 5 },
+  { ymd: "2023-06-10", year: 2023, month: 6, day: 10 },
+  { ymd: "2024-02-20", year: 2024, month: 2, day: 20 },
 ].map((row) => ({
   ymd: row.ymd,
   year: row.year,
@@ -70,7 +70,7 @@ export const TRANSACTIONS = [
     splitId: "split-1",
     accountId: ACCOUNTS.expGroceries.id,
     value: -50,
-    ymdPosted: "2023-01-15T00:00:00.000Z",
+    ymdPosted: "2023-01-15",
     slNotes: null as string | null,
   },
   {
@@ -78,7 +78,7 @@ export const TRANSACTIONS = [
     splitId: "split-2",
     accountId: ACCOUNTS.expGroceries.id,
     value: -30,
-    ymdPosted: "2023-06-10T00:00:00.000Z",
+    ymdPosted: "2023-06-10",
     slNotes: null as string | null,
   },
   {
@@ -86,7 +86,7 @@ export const TRANSACTIONS = [
     splitId: "split-3",
     accountId: ACCOUNTS.expTransport.id,
     value: -20,
-    ymdPosted: "2023-03-05T00:00:00.000Z",
+    ymdPosted: "2023-03-05",
     slNotes: null as string | null,
   },
   {
@@ -94,7 +94,7 @@ export const TRANSACTIONS = [
     splitId: "split-4",
     accountId: ACCOUNTS.expGroceries.id,
     value: -40,
-    ymdPosted: "2024-02-20T00:00:00.000Z",
+    ymdPosted: "2024-02-20",
     slNotes: null as string | null,
   },
   {
@@ -102,7 +102,7 @@ export const TRANSACTIONS = [
     splitId: "split-5",
     accountId: ACCOUNTS.incSalary.id,
     value: 1000,
-    ymdPosted: "2023-01-15T00:00:00.000Z",
+    ymdPosted: "2023-01-15",
     slNotes: null as string | null,
   },
   {
@@ -110,7 +110,7 @@ export const TRANSACTIONS = [
     splitId: "split-6",
     accountId: ACCOUNTS.expGroceries.id,
     value: -25,
-    ymdPosted: "2023-01-15T00:00:00.000Z",
+    ymdPosted: "2023-01-15",
     slNotes: "Trip:Paris weekend" as string | null,
   },
 ];

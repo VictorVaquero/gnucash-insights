@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { DateTime } from "luxon";
 import type { AppDatabase } from "@/db/dbType";
 import { createTestDb } from "@/test/db";
 import { ACCOUNTS, MAX_DATE, MIN_DATE, seedFixtures } from "@/test/fixtures";
-import { getAccountsClosureQuery, getBooks, getDomain } from "./global";
+import { getAccountsClosureQuery, getBooks, getDomain, splitSumOptions } from "./global";
 
 describe("db/queries/global", () => {
   let db: AppDatabase;
@@ -59,5 +60,18 @@ describe("db/queries/global", () => {
       // root(1) + exp(2) + expGroceries(3) + expTransport(3) + inc(2) + incSalary(3) = 14.
       expect(rows.length).toBe(14);
     });
+  });
+
+  // Days are stored without a time, so a bound with one would sort after its own day.
+  it("counts a transaction dated on the first day of a range, and not in the range before", async () => {
+    const sum = (range: { startDate?: DateTime; endDate?: DateTime }) =>
+      (
+        splitSumOptions(db, "book-1", [ACCOUNTS.root.id], range)
+          .queryFn as unknown as () => Promise<number>
+      )();
+    const day = DateTime.fromISO("2023-01-15");
+
+    expect(await sum({ endDate: day })).toBe(0);
+    expect(await sum({ startDate: day, endDate: day.plus({ days: 1 }) })).not.toBe(0);
   });
 });

@@ -12,6 +12,7 @@ import {
   YAxis,
 } from "recharts";
 
+import { savingsRateDomain } from "@/common/chartDomain";
 import { formatNumber } from "@/common/utils";
 import { SimpleTooltip } from "@/components/charts/SimpleTooltip";
 import { useLocale } from "@/hooks/useLocale";
@@ -48,7 +49,15 @@ export const SavingsRatePlot = () => {
         <ComposedChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
           <CartesianGrid vertical={false} stroke="currentColor" strokeOpacity={0.1} />
           <XAxis dataKey="label" tick={axisTick} tickLine={false} minTickGap={24} />
-          <YAxis tick={axisTick} tickLine={false} axisLine={false} width={36} tickFormatter={pct} />
+          <YAxis
+            tick={axisTick}
+            tickLine={false}
+            axisLine={false}
+            width={48}
+            tickFormatter={pct}
+            domain={savingsRateDomain}
+            allowDataOverflow
+          />
           <ReferenceLine y={0} stroke="currentColor" strokeOpacity={0.3} />
           <Tooltip
             cursor={{ fill: "currentColor", fillOpacity: 0.06 }}

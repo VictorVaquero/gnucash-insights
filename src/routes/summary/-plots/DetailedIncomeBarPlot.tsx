@@ -3,6 +3,7 @@ import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
 import { groupBy, rollup, sum } from "@/common/aggregate";
+import { outlierDomain } from "@/common/chartDomain";
 import { formatCurrency } from "@/common/utils";
 import { BarChart } from "@/components/charts/BarPlot";
 import { BarLoader } from "@/components/ui/BarLoader";
@@ -105,8 +106,8 @@ export const DetailedIncomeBarPlot = () => {
                   const tax = d.accountId === base ? (taxes.get(d.date) ?? 0) : 0;
                   return { ...d, value: -deflate(d.value, d.date) - deflate(tax, d.date) };
                 })
-                .filter((d) => d.date >= dateRange.from.toString())
-                .filter((d) => d.date <= dateRange.to.toString()),
+                .filter((d) => d.date >= (dateRange.from.toISODate() ?? ""))
+                .filter((d) => d.date <= (dateRange.to.toISODate() ?? "")),
             );
             return { data, keys };
           }
@@ -151,15 +152,20 @@ export const DetailedIncomeBarPlot = () => {
     );
   }
 
+  const [, cap] = outlierDomain(
+    data.map((row) => keyNames.reduce((sum, key) => sum + Number(row[key] ?? 0), 0)),
+  );
+
   return (
-    <div className="h-full flex flex-col dark">
+    <div className="h-full flex flex-col [&_text]:text-[10px]">
       <BarChart
         type="stacked"
         data={data}
         index="dateLabel"
         categories={keyNames}
         showLegend={false}
-        showXAxis={false}
+        yAxisWidth={56}
+        maxValue={typeof cap === "number" ? cap : undefined}
         valueFormatter={valueFormatter}
       />
     </div>

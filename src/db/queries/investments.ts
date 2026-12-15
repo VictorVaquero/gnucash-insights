@@ -1,5 +1,5 @@
 import { queryOptions, skipToken } from "@tanstack/react-query";
-import { and, asc, eq, inArray, ne } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 
 import { AnyDB } from "../dbType";
@@ -12,11 +12,11 @@ import {
 } from "../schema";
 import { getAccountsClosureQuery } from "./global";
 
-// GnuCash tags every commodity with a "space": currencies live in "ISO4217", tradeable
-// securities live in a ticker namespace (NASDAQ, NYSE, AMEX, FUND, XETRA, ...). An account
-// under Investments whose commodity isn't a currency is a holding; parent/grouping accounts
-// in that tree have no commodity at all and are dropped by the inner join below.
-const CURRENCY_SPACE = "ISO4217";
+// GnuCash tags every commodity with a "space": currencies live in "CURRENCY" (older files)
+// or "ISO4217", tradeable securities live in a ticker namespace (NASDAQ, NYSE, FUND, ...).
+// Accounts under Investments with a security are holdings. Those in a currency are either
+// deposits (bills, term deposits) or plain cash; the caller tells them apart.
+const CURRENCY_SPACES = ["CURRENCY", "ISO4217"];
 
 const getHoldingAccountsQuery = <TDB extends AnyDB>({
   db,
@@ -39,17 +39,19 @@ const getHoldingAccountsQuery = <TDB extends AnyDB>({
       commodityId: commoditiesTable.id,
       ticker: commoditiesTable.code,
       commodityName: commoditiesTable.name,
+      commoditySpace: commoditiesTable.space,
     })
     .from(accountsTable)
     .innerJoin(accountsFiltered, eq(accountsFiltered.id, accountsTable.id))
     .innerJoin(commoditiesTable, eq(commoditiesTable.id, accountsTable.commodity))
     .leftJoin(parent, eq(parent.id, accountsTable.parent))
-    .where(and(eq(accountsTable.bookId, bookId), ne(commoditiesTable.space, CURRENCY_SPACE)));
+    .where(eq(accountsTable.bookId, bookId));
 };
 
-export type HoldingAccount = Awaited<
-  ReturnType<ReturnType<typeof getHoldingAccountsQuery>["execute"]>
->[number];
+export type HoldingAccount = Omit<
+  Awaited<ReturnType<ReturnType<typeof getHoldingAccountsQuery>["execute"]>>[number],
+  "commoditySpace"
+> & { isCurrency: boolean };
 
 export const holdingAccountsOptions = <TDB extends AnyDB>({
   db,
@@ -65,7 +67,13 @@ export const holdingAccountsOptions = <TDB extends AnyDB>({
     queryKey: ["holdingAccounts", bookId, investmentsAccountId],
     queryFn: !enabled
       ? skipToken
-      : async () => getHoldingAccountsQuery({ db, bookId, investmentsAccountId }).execute(),
+      : async (): Promise<HoldingAccount[]> =>
+          (await getHoldingAccountsQuery({ db, bookId, investmentsAccountId }).execute()).map(
+            ({ commoditySpace, ...account }) => ({
+              ...account,
+              isCurrency: CURRENCY_SPACES.includes(commoditySpace),
+            }),
+          ),
     enabled,
   });
 };
@@ -82,6 +90,7 @@ const getHoldingLotsQuery = <TDB extends AnyDB>({
   return db
     .select({
       accountId: splitsTable.account,
+      transactionId: splitsTable.transactionId,
       date: transactionsTable.datePosted,
       quantity: splitsTable.quantity,
       value: splitsTable.value,
@@ -154,6 +163,41 @@ export const commodityPricesOptions = <TDB extends AnyDB>({
     queryFn: !enabled
       ? skipToken
       : async () => getCommodityPricesQuery({ db, bookId, commodityIds }).execute(),
+    enabled,
+  });
+};
+
+const getIncomeSplitsQuery = <TDB extends AnyDB>({ db, bookId }: { db: TDB; bookId: string }) =>
+  db
+    .select({
+      transactionId: splitsTable.transactionId,
+      date: transactionsTable.datePosted,
+      value: splitsTable.value,
+      accountName: accountsTable.name,
+      description: transactionsTable.description,
+    })
+    .from(splitsTable)
+    .innerJoin(transactionsTable, eq(transactionsTable.id, splitsTable.transactionId))
+    .innerJoin(accountsTable, eq(accountsTable.id, splitsTable.account))
+    .where(and(eq(transactionsTable.bookId, bookId), eq(accountsTable.accountType, "INCOME")))
+    .orderBy(asc(transactionsTable.datePosted));
+
+export type IncomeSplit = Awaited<
+  ReturnType<ReturnType<typeof getIncomeSplitsQuery>["execute"]>
+>[number];
+
+/** Every income split, to find the interest a deposit pays into some other account. */
+export const incomeSplitsOptions = <TDB extends AnyDB>({
+  db,
+  bookId,
+}: {
+  db: TDB | undefined;
+  bookId: string | undefined;
+}) => {
+  const enabled = !!db && !!bookId;
+  return queryOptions({
+    queryKey: ["incomeSplits", bookId],
+    queryFn: !enabled ? skipToken : async () => getIncomeSplitsQuery({ db, bookId }).execute(),
     enabled,
   });
 };

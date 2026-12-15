@@ -86,7 +86,7 @@ const ForecastPlotInner = () => {
               tick={axisTick}
               tickLine={false}
               axisLine={false}
-              width={44}
+              width={56}
               domain={["auto", "auto"]}
               tickFormatter={(v: number) => formatCurrency(v, locale, { compact: true, digits: 0 })}
             />

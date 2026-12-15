@@ -7,6 +7,17 @@ export const MIN_ANNUALIZE_DAYS = 30;
 
 const CASH_NAME = /\b(cash|efectivo|liquidez|saldo|wallet|monedero)\b/i;
 
+export const isCashName = (name: string): boolean => CASH_NAME.test(name);
+
+const plain = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
+/**
+ * Interest paid outside a deposit is recognised by naming it: the holding's name is a word of
+ * the income account or of the transaction description ("Intereses letras" for "Letras").
+ */
+export const mentions = (text: string | null | undefined, holdingName: string): boolean =>
+  !!text && ` ${plain(text).replace(/[^\p{L}\p{N}]+/gu, " ")} `.includes(` ${plain(holdingName)} `);
+
 /**
  * Cash-like holdings are parking spots for money moving between investments: they have no
  * market of their own (no quotes, or a price pinned at 1), so any "return" on them is just

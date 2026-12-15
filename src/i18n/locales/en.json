@@ -134,6 +134,7 @@
       "assets": "Assets",
       "checking": "Checking",
       "savings": "Savings",
+      "brokerCash": "Broker cash",
       "investment": "Investment",
       "taxes": "Taxes",
       "assetsTotal": "Total assets",

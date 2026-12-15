@@ -12,6 +12,7 @@ import {
 } from "recharts";
 
 import { categoryStack } from "@/common/analytics";
+import { outlierDomain } from "@/common/chartDomain";
 import { formatCurrency, formatNumber } from "@/common/utils";
 import { SimpleTooltip } from "@/components/charts/SimpleTooltip";
 import { useExpenseTx } from "@/hooks/useExpenseTx";
@@ -80,8 +81,14 @@ export const CategorySpendPlot = () => {
               tick={axisTick}
               tickLine={false}
               axisLine={false}
-              width={40}
-              tickFormatter={(v: number) => formatCurrency(v, locale, { compact: true, digits: 0 })}
+              width={52}
+              tickFormatter={(v: number) => formatCurrency(v, locale, { compact: true, digits: 1 })}
+              domain={outlierDomain(
+                stack.rows.map((row) =>
+                  stack.keys.reduce((sum, key) => sum + Number(row[key] ?? 0), 0),
+                ),
+              )}
+              allowDataOverflow
             />
             <Tooltip
               cursor={{ fill: "currentColor", fillOpacity: 0.06 }}

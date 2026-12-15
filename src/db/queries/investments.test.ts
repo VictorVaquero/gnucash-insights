@@ -44,7 +44,7 @@ describe("db/queries/investments", () => {
       {
         bookId: BOOK_ID,
         id: CURRENCY_ID,
-        space: "ISO4217",
+        space: "CURRENCY",
         name: "Euro",
         fraction: 100,
         code: "EUR",
@@ -170,8 +170,9 @@ describe("db/queries/investments", () => {
         investmentsAccountId: INVESTMENTS_ID,
       });
       const rows = await (options.queryFn as () => Promise<unknown>)();
-      expect(rows).toEqual([
+      expect((rows as { isCurrency: boolean }[]).filter((r) => !r.isCurrency)).toEqual([
         {
+          isCurrency: false,
           id: VWCE_ACCOUNT_ID,
           name: "VWCE",
           parentId: "acc-broker",
@@ -183,15 +184,18 @@ describe("db/queries/investments", () => {
       ]);
     });
 
-    it("excludes grouping accounts that hold the book's home currency instead of a security", async () => {
+    it("marks accounts holding a currency, so cash can be told from securities", async () => {
       const options = holdingAccountsOptions({
         db,
         bookId: BOOK_ID,
         investmentsAccountId: INVESTMENTS_ID,
       });
-      const rows = await (options.queryFn as unknown as () => Promise<{ id: string }[]>)();
-      expect(rows.map((r) => r.id)).not.toContain(BROKER_ID);
-      expect(rows.map((r) => r.id)).not.toContain(INVESTMENTS_ID);
+      const rows = await (
+        options.queryFn as unknown as () => Promise<{ id: string; isCurrency: boolean }[]>
+      )();
+      expect(rows.filter((r) => r.isCurrency).map((r) => r.id)).toEqual(
+        expect.arrayContaining([INVESTMENTS_ID, BROKER_ID]),
+      );
     });
   });
 

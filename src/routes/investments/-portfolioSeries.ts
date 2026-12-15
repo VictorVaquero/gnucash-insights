@@ -8,6 +8,8 @@ export interface SeriesInput {
   id: string;
   lots: Lot[];
   priceHistory: PricePoint[];
+  /** Interest paid out to another account: a return although the units don't move. */
+  income?: { date: string; value: number }[];
 }
 
 export interface SeriesRow {
@@ -26,10 +28,10 @@ const EPS = 1e-9;
 
 /** Prices a holding can be valued at: the market quotes plus the price each purchase implied,
  * so a fund whose quotes start after the first purchase (or are missing) is still valued. */
-const pricePoints = (h: SeriesInput): PricePoint[] => {
+export const pricePoints = (h: SeriesInput): PricePoint[] => {
   const quoted = new Map(h.priceHistory.map((p) => [p.date, p.value]));
   for (const l of h.lots) {
-    if (!quoted.has(l.date) && Math.abs(l.quantity) > EPS && l.value !== 0) {
+    if (!quoted.has(l.date) && Math.abs(l.quantity) > EPS && l.value !== 0 && !l.interest) {
       quoted.set(l.date, Math.abs(l.value / l.quantity));
     }
   }
@@ -48,6 +50,11 @@ const pricePoints = (h: SeriesInput): PricePoint[] => {
 export const buildPortfolioSeries = (holdings: SeriesInput[]): SeriesRow[] => {
   const states = holdings.map((h) => ({
     id: h.id,
+    income: [
+      ...(h.income ?? []),
+      ...h.lots.flatMap((l) => (l.interest ? [{ date: l.date, value: l.interest }] : [])),
+    ].sort((a, b) => a.date.localeCompare(b.date)),
+    incomeIdx: 0,
     lots: [...h.lots].sort((a, b) => a.date.localeCompare(b.date)),
     prices: pricePoints(h),
     lotIdx: 0,
@@ -67,6 +74,7 @@ export const buildPortfolioSeries = (holdings: SeriesInput[]): SeriesRow[] => {
     new Set([
       ...states.flatMap((s) => s.prices.map((p) => p.date)),
       ...states.flatMap((s) => s.lots.map((l) => l.date)),
+      ...states.flatMap((s) => s.income.map((i) => i.date)),
     ]),
   ).sort();
 
@@ -99,9 +107,13 @@ export const buildPortfolioSeries = (holdings: SeriesInput[]): SeriesRow[] => {
       const { qty: q0, price: p0 } = prev[i];
       const p1 = s.price;
       const held = q0 > EPS && p0 != null && p1 != null;
+      let paid = 0;
+      while (s.incomeIdx < s.income.length && s.income[s.incomeIdx].date <= date) {
+        paid += s.income[s.incomeIdx++].value;
+      }
       if (held) {
-        s.idx *= p1 / p0;
-        gain += q0 * (p1 - p0);
+        s.idx *= (p1 + paid / q0) / p0;
+        gain += q0 * (p1 - p0) + paid;
         base += q0 * p0;
       }
       if (s.qty > EPS && s.price != null) {

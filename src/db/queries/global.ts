@@ -192,7 +192,8 @@ export const splitSumOptions = <TDB extends AnyDB>(
       ? skipToken
       : async () => {
           const data = await getSplitSumQuery(db, bookId, accountNames, filters).execute();
-          return data[0].value;
+          // SUM over no rows is null: that is "nothing moved", not "not loaded yet".
+          return data[0].value ?? 0;
         },
     enabled: enabled,
   });

@@ -134,6 +134,7 @@
       "assets": "Activos",
       "checking": "Corriente",
       "savings": "Ahorros",
+      "brokerCash": "Efectivo en brókers",
       "investment": "Inversión",
       "taxes": "Impuestos",
       "assetsTotal": "Total activos",

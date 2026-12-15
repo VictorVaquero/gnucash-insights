@@ -9,6 +9,7 @@ import { useAuth } from "@/contexts/useAuthContext";
 import { splitSumOptions } from "@/db/queries/global";
 import { AnyDB } from "@/db/dbType";
 import { getConfig } from "@/db/utils";
+import { useBrokerCash } from "@/hooks/useBrokerCash";
 import { useBook, useDB, useDomain } from "@/hooks/useDB";
 import { useTaxAccountIds } from "@/hooks/useTaxes";
 import { useOutliers } from "@/hooks/useOutliers";
@@ -97,6 +98,7 @@ export const KpiBlock = (props: { className?: string }) => {
   const liabilities = deflate(useSum(db, bookId, [dbconf.liability]), latestDateKey);
   const checking = deflate(useSum(db, bookId, [dbconf.checking]), latestDateKey);
   const savings = deflate(useSum(db, bookId, [dbconf.savings]), latestDateKey);
+  const brokerCash = deflate(useBrokerCash(), latestDateKey);
   const prevAssets = deflate(useSum(db, bookId, [dbconf.assets], upToLatest), prevDateKey);
   const prevLiabilities = deflate(useSum(db, bookId, [dbconf.liability], upToLatest), prevDateKey);
   const costsLast3 = deflate(
@@ -114,7 +116,7 @@ export const KpiBlock = (props: { className?: string }) => {
   const prevNetWorth = prevAssets + prevLiabilities;
 
   const avgMonthlyExpense = Math.abs(costsLast3) / 3;
-  const liquidFunds = checking + savings;
+  const liquidFunds = checking + savings + brokerCash;
   const runwayMonths = avgMonthlyExpense > 0 ? liquidFunds / avgMonthlyExpense : undefined;
 
   return (
