@@ -19,6 +19,7 @@ import { BarLoader } from "@/components/ui/BarLoader";
 import { ChartTooltip } from "@/components/charts/ChartTooltip";
 import { renderTouchDot } from "@/components/charts/TouchDot";
 import { useChartScrubber } from "@/hooks/useChartScrubber";
+import { TooltipTable } from "@/components/charts/TooltipTable";
 import { useLocale } from "@/hooks/useLocale";
 import { cn } from "@/lib/utils";
 import { INVESTED_ID, TOTAL_ID, VALUE_ID, buildPortfolioSeries } from "../-portfolioSeries";
@@ -38,16 +39,6 @@ interface ChartRow {
 const marginDesktop = { top: 20, right: 20, bottom: 0, left: 44 };
 const marginMobile = { top: 10, right: 10, bottom: 0, left: 32 };
 const axisTickStyle = { fontSize: 10, fill: "currentColor" };
-
-const entryColorStyleCache = new Map<string, { color: string }>();
-const entryColorStyle = (color: string) => {
-  let style = entryColorStyleCache.get(color);
-  if (!style) {
-    style = { color };
-    entryColorStyleCache.set(color, style);
-  }
-  return style;
-};
 
 const seriesColor = (s: Series): string =>
   s.id === INVESTED_ID
@@ -102,34 +93,26 @@ const IndexedTooltipContent = ({
 }: Pick<TooltipContentProps<number, string>, "payload" | "label"> & { series: Series[] }) => {
   const { locale } = useLocale();
   return (
-    <div className="bg-popover text-popover-foreground border border-border rounded px-4 py-2 flex flex-col items-stretch gap-0.5">
-      <span className="text-muted-foreground text-xs text-center">{label}</span>
-      {payload.map((entry) => {
-        const s = series.find((s) => s.id === entry.dataKey);
-        const value = entry.value as number;
-        if (entry.dataKey === VALUE_ID || entry.dataKey === INVESTED_ID) {
-          return (
-            <span key={entry.dataKey} style={entryColorStyle(entry.color)}>
-              {s?.label}: {formatCurrency(value, locale, { compact: true })}
-            </span>
-          );
-        }
-        const delta = value - 100;
-        const deltaColor =
-          delta > 0 ? "text-green-600" : delta < 0 ? "text-red-600" : "text-muted-foreground";
-        return (
-          <span key={entry.dataKey} className="flex items-center gap-2 justify-between">
-            <span style={entryColorStyle(entry.color)}>
-              {s?.label}: {formatNumber(value, locale, { digits: 1 })}
-            </span>
-            <span className={cn("text-xs tabular-nums", deltaColor)}>
-              {delta > 0 ? "▲" : delta < 0 ? "▼" : ""}{" "}
-              {formatNumber(Math.abs(delta), locale, { digits: 1 })}%
-            </span>
-          </span>
-        );
-      })}
-    </div>
+    <TooltipTable
+      title={label}
+      rows={[...payload]
+        .sort((a, b) => (b.value as number) - (a.value as number))
+        .map((entry) => {
+          const name = series.find((s) => s.id === entry.dataKey)?.label;
+          const value = entry.value as number;
+          const row = { key: String(entry.dataKey), name, color: entry.color };
+          if (entry.dataKey === VALUE_ID || entry.dataKey === INVESTED_ID) {
+            return { ...row, value: formatCurrency(value, locale, { digits: 0 }) };
+          }
+          const delta = value - 100;
+          const sign = delta > 0 ? "▲" : delta < 0 ? "▼" : "";
+          return {
+            ...row,
+            value: `${formatNumber(value, locale, { digits: 1 })}  ${sign} ${formatNumber(Math.abs(delta), locale, { digits: 1 })}%`,
+            valueClassName: delta > 0 ? "text-green-600" : delta < 0 ? "text-red-600" : undefined,
+          };
+        })}
+    />
   );
 };
 

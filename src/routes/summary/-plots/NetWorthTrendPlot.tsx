@@ -13,6 +13,7 @@ import {
 } from "recharts";
 import type { TooltipContentProps } from "recharts";
 
+import { carryBalancesForward } from "@/common/balances";
 import { formatCurrency, twStyles, useIsNarrowViewport } from "@/common/utils.ts";
 import { ChartKeyValue } from "@/components/charts/ChartKeyValue";
 import { ChartTooltip } from "@/components/charts/ChartTooltip";
@@ -77,7 +78,7 @@ const DrawNetWorthTrendPlot = ({ data }: { data: Data[] }) => {
     const byDate = new Map<string, ChartRow>();
     for (const d of data) {
       const row = byDate.get(d.date) ?? { date: d.date, dateLabel: d.dateLabel, total: 0 };
-      row.total += Math.abs(d.value);
+      row.total += d.value;
       byDate.set(d.date, row);
     }
     return Array.from(byDate.values()).sort(
@@ -159,7 +160,8 @@ export const NetWorthTrendPlot = () => {
     transactByAccountOptions({
       db,
       bookId,
-      accountIds: [dbconfig.assets, dbconfig.checking, dbconfig.savings, dbconfig.investments],
+      // `assets` already holds checking, savings and investments. Liabilities are negative.
+      accountIds: [dbconfig.assets, dbconfig.liability],
       periodicity: chartPeriodicity,
       accumulate: true,
     }),
@@ -167,7 +169,7 @@ export const NetWorthTrendPlot = () => {
 
   const data = useMemo(() => {
     if (rawData) {
-      return rawData
+      return carryBalancesForward(rawData)
         .filter((d) => d.date >= dateRange.from.toString())
         .filter((d) => d.date <= dateRange.to.toString())
         .map((d) => ({ ...d, value: deflate(d.value, d.date) }));

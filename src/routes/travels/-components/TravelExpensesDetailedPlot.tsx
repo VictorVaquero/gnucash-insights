@@ -19,6 +19,7 @@ import { useAuth } from "@/contexts/useAuthContext";
 import { travelExpensesDetailedYearMonthOptions } from "@/db/queries/travel";
 import { useBook, useDB, useDomain } from "@/hooks/useDB";
 import { useChartScrubber } from "@/hooks/useChartScrubber";
+import { TooltipTable } from "@/components/charts/TooltipTable";
 import { useLocale } from "@/hooks/useLocale";
 import { useQuery } from "@tanstack/react-query";
 import { getColor } from "./utils";
@@ -40,32 +41,26 @@ const axisTickStyle = { fontSize: 10, fill: "currentColor" };
 const xf = (d: Data) => DateTime.fromISO(d.date);
 const gf = (d: Data) => d.name;
 
-// `entry.color` is a stable string sourced from getColor(name), so a small cache keeps
-// the resulting style object referentially stable across renders for the same color.
-const entryColorStyleCache = new Map<string | undefined, { color: string | undefined }>();
-const entryColorStyle = (color: string | undefined) => {
-  let style = entryColorStyleCache.get(color);
-  if (!style) {
-    style = { color };
-    entryColorStyleCache.set(color, style);
-  }
-  return style;
-};
-
 const ChartTooltipContent = ({
   payload,
   label,
 }: Pick<TooltipContentProps<number, string>, "payload" | "label">) => {
   const { locale } = useLocale();
+  const money = (value: number) => formatCurrency(value, locale, { digits: 0 });
+  const entries = payload
+    .filter((entry) => Math.abs(entry.value as number) >= 0.5)
+    .sort((a, b) => (b.value as number) - (a.value as number));
   return (
-    <div className="bg-popover text-popover-foreground border border-border rounded px-4 py-2 flex flex-col items-center">
-      <span className="text-muted-foreground text-xs">{label}</span>
-      {payload.map((entry) => (
-        <span key={entry.dataKey} style={entryColorStyle(entry.color)}>
-          {entry.dataKey}: {formatCurrency(entry.value as number, locale, { compact: true })}
-        </span>
-      ))}
-    </div>
+    <TooltipTable
+      title={label}
+      rows={entries.map((entry) => ({
+        key: String(entry.dataKey),
+        name: String(entry.dataKey),
+        value: money(entry.value as number),
+        color: entry.color,
+      }))}
+      total={money(entries.reduce((acc, entry) => acc + (entry.value as number), 0))}
+    />
   );
 };
 

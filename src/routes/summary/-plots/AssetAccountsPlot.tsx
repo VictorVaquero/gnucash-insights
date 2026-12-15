@@ -14,6 +14,7 @@ import {
 } from "recharts";
 import type { TooltipContentProps } from "recharts";
 
+import { carryBalancesForward } from "@/common/balances";
 import { getRandomColor } from "@/common/getColors";
 import { formatCurrency, useIsNarrowViewport } from "@/common/utils.ts";
 import { ChartKeyValue } from "@/components/charts/ChartKeyValue";
@@ -25,6 +26,7 @@ import { transactByAccountOptions } from "@/db/queries/summary";
 import { getConfig } from "@/db/utils";
 import { useBook, useDB } from "@/hooks/useDB";
 import { useChartScrubber } from "@/hooks/useChartScrubber";
+import { TooltipTable } from "@/components/charts/TooltipTable";
 import { useLocale } from "@/hooks/useLocale";
 import { useQuery } from "@tanstack/react-query";
 import { useSummaryPageContext } from "../-summaryPageContext";
@@ -51,37 +53,28 @@ const marginDesktop = { top: 20, right: 20, bottom: 0, left: 44 };
 const marginMobile = { top: 10, right: 10, bottom: 0, left: 32 };
 const axisTickStyle = { fontSize: 10, fill: "currentColor" };
 
-// Recharts hands back a fresh payload array every render, so `entry.color` (a stable
-// string sourced from getRandomColor/getDefaultColor) is memoized into a style object
-// keyed by color, keeping referential stability across renders for the same color.
-const entryColorStyleCache = new Map<string, { color: string }>();
-const entryColorStyle = (color: string) => {
-  let style = entryColorStyleCache.get(color);
-  if (!style) {
-    style = { color };
-    entryColorStyleCache.set(color, style);
-  }
-  return style;
-};
-
 const ChartTooltipContent = ({
   payload,
   label,
   accounts,
 }: Pick<TooltipContentProps<number, string>, "payload" | "label"> & { accounts: Account[] }) => {
   const { locale } = useLocale();
+  // Whole euros, never compact, so every amount reads on the same scale.
+  const money = (value: number) => formatCurrency(value, locale, { digits: 0 });
+  const entries = payload
+    .filter((entry) => Math.abs(entry.value as number) >= 0.5)
+    .sort((a, b) => (b.value as number) - (a.value as number));
   return (
-    <div className="bg-popover text-popover-foreground border border-border rounded px-4 py-2 flex flex-col items-center gap-0.5">
-      <span className="text-muted-foreground text-xs">{label}</span>
-      {payload.map((entry) => {
-        const account = accounts.find((a) => a.id === entry.dataKey);
-        return (
-          <span key={entry.dataKey} style={entryColorStyle(entry.color)}>
-            {account?.name}: {formatCurrency(entry.value as number, locale, { compact: true })}
-          </span>
-        );
-      })}
-    </div>
+    <TooltipTable
+      title={label}
+      rows={entries.map((entry) => ({
+        key: String(entry.dataKey),
+        name: accounts.find((a) => a.id === entry.dataKey)?.name,
+        value: money(entry.value as number),
+        color: entry.color,
+      }))}
+      total={money(entries.reduce((acc, entry) => acc + (entry.value as number), 0))}
+    />
   );
 };
 
@@ -113,7 +106,7 @@ const DrawMonthlyAccountsPlot = ({ data, accounts }: { data: Data[]; accounts: A
     const byDate = new Map<string, ChartRow>();
     for (const d of data) {
       const row = byDate.get(d.date) ?? { date: d.date, dateLabel: d.dateLabel };
-      row[d.accountId] = Math.abs(d.value);
+      row[d.accountId] = d.value;
       byDate.set(d.date, row);
     }
     return Array.from(byDate.values()).sort(
@@ -214,12 +207,7 @@ export const AssetAccountsPlot = () => {
 
   const data = useMemo(() => {
     if (rawData) {
-      return rawData
-        .sort((a, b) => {
-          const timeA = new Date(a.date).getTime();
-          const timeB = new Date(b.date).getTime();
-          return timeA - timeB;
-        })
+      return carryBalancesForward(rawData)
         .filter((d) => d.date >= dateRange.from.toString())
         .filter((d) => d.date <= dateRange.to.toString())
         .map((d) => ({ ...d, value: deflate(d.value, d.date) }));

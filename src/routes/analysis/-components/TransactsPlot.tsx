@@ -20,6 +20,7 @@ import { ChartKeyValue } from "@/components/charts/ChartKeyValue";
 import { ChartTooltip } from "@/components/charts/ChartTooltip";
 import { useChartScrubber } from "@/hooks/useChartScrubber";
 import { cn } from "@/lib/utils";
+import { TooltipTable } from "@/components/charts/TooltipTable";
 import { useLocale } from "@/hooks/useLocale";
 import { FinePeriodicity } from "@/types/domain";
 import { FullTransaction } from "..";
@@ -88,32 +89,46 @@ const ChartTooltipContent = ({ payload }: Pick<TooltipContentProps<number, strin
   const d = payload[0].payload as ChartRow;
   const { locale } = useLocale();
   const { t } = useTranslation();
+  const money = (value: number) => formatCurrency(value, locale, { digits: 0 });
+  const prevYear = t("analysis.chart.prevYear");
   return (
-    <div className="bg-popover text-popover-foreground border border-border rounded px-4 py-2 flex flex-col items-center">
-      <span className="text-muted-foreground text-xs">{d.dateLabel}</span>
-      <div className="text-muted-foreground text-sm">
-        {t("analysis.chart.income")}:{" "}
-        <span style={greenStyle}>{formatCurrency(d.income, locale, { compact: true })}</span>
-      </div>
-      <div className="text-muted-foreground text-sm">
-        {t("analysis.chart.expense")}:{" "}
-        <span style={redStyle}>{formatCurrency(d.expense, locale, { compact: true })}</span>
-      </div>
-      {d.prevIncome !== undefined && (
-        <div className="text-muted-foreground text-xs">
-          {t("analysis.chart.prevYear")}:{" "}
-          <span style={greenStyle}>{formatCurrency(d.prevIncome, locale, { compact: true })}</span>
-          {" / "}
-          <span style={redStyle}>
-            {formatCurrency(d.prevExpense ?? 0, locale, { compact: true })}
-          </span>
-        </div>
-      )}
-      <div className="text-muted-foreground text-sm">
-        {t("analysis.kpi.total")}:{" "}
-        <span style={netStyle(d.net >= 0)}>{formatCurrency(d.net, locale, { compact: true })}</span>
-      </div>
-    </div>
+    <TooltipTable
+      title={d.dateLabel}
+      rows={[
+        {
+          key: "income",
+          name: t("analysis.chart.income"),
+          value: money(d.income),
+          color: greenStyle.color,
+        },
+        {
+          key: "expense",
+          name: t("analysis.chart.expense"),
+          value: money(d.expense),
+          color: redStyle.color,
+        },
+        {
+          key: "net",
+          name: t("analysis.kpi.total"),
+          value: money(d.net),
+          color: netStyle(d.net >= 0).color,
+        },
+        ...(d.prevIncome === undefined
+          ? []
+          : [
+              {
+                key: "prevIncome",
+                name: `${t("analysis.chart.income")} (${prevYear})`,
+                value: money(d.prevIncome),
+              },
+              {
+                key: "prevExpense",
+                name: `${t("analysis.chart.expense")} (${prevYear})`,
+                value: money(d.prevExpense ?? 0),
+              },
+            ]),
+      ]}
+    />
   );
 };
 

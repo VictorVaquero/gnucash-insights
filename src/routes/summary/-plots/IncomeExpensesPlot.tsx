@@ -26,6 +26,7 @@ import { useBook, useDB } from "@/hooks/useDB";
 import { useChartScrubber } from "@/hooks/useChartScrubber";
 import { buildIncomeExpenses } from "@/common/incomeExpenses";
 import { useTaxByPeriod } from "@/hooks/useTaxes";
+import { TooltipTable } from "@/components/charts/TooltipTable";
 import { useLocale } from "@/hooks/useLocale";
 import { useQuery } from "@tanstack/react-query";
 import { useSummaryPageContext } from "../-summaryPageContext";
@@ -62,22 +63,31 @@ const ChartTooltipContent = ({ payload }: Pick<TooltipContentProps<number, strin
   const d = payload[0].payload as ChartRow;
   const { locale } = useLocale();
   const { t } = useTranslation();
+  const money = (value: number) => formatCurrency(value, locale, { digits: 0 });
   return (
-    <div className="bg-popover text-popover-foreground border border-border rounded px-4 py-2 flex flex-col items-center">
-      <span className="text-muted-foreground text-xs">{d.dateLabel}</span>
-      <div className="text-muted-foreground text-sm">
-        {t("summary.plots.income")}:{" "}
-        <span style={greenStyle}>{formatCurrency(d.income, locale, { compact: true })}</span>
-      </div>
-      <div className="text-muted-foreground text-sm">
-        {t("summary.plots.expenses")}:{" "}
-        <span style={redStyle}>{formatCurrency(d.expenses, locale, { compact: true })}</span>
-      </div>
-      <div className="text-muted-foreground text-sm">
-        {t("summary.plots.net")}:{" "}
-        <span style={netStyle(d.net > 0)}>{formatCurrency(d.net, locale, { compact: true })}</span>
-      </div>
-    </div>
+    <TooltipTable
+      title={d.dateLabel}
+      rows={[
+        {
+          key: "income",
+          name: t("summary.plots.income"),
+          value: money(d.income),
+          color: greenStyle.color,
+        },
+        {
+          key: "expenses",
+          name: t("summary.plots.expenses"),
+          value: money(d.expenses),
+          color: redStyle.color,
+        },
+        {
+          key: "net",
+          name: t("summary.plots.net"),
+          value: money(d.net),
+          color: netStyle(d.net > 0).color,
+        },
+      ]}
+    />
   );
 };
 

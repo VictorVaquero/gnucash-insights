@@ -469,40 +469,43 @@ const ChartTooltip = ({ active, payload, label, valueFormatter }: ChartTooltipPr
             {label}
           </p>
         </div>
-        <div className={cn("grid grid-cols-2 gap-y-1 gap-x-4 px-4 py-2")}>
-          {payload.map(({ value, category, color }, index) => (
-            <div
-              key={`id-${index}`}
-              className="flex min-w-0 items-center justify-between space-x-2"
-            >
-              <div className="flex min-w-0 items-center space-x-2">
-                <span
-                  aria-hidden="true"
-                  className={cn("size-2 shrink-0 rounded-xs", getColorClassName(color, "bg"))}
-                />
+        <div className={cn("flex flex-col gap-y-1 px-4 py-2")}>
+          {[...payload]
+            .filter(({ value }) => value !== 0)
+            .sort((a, b) => b.value - a.value)
+            .map(({ value, category, color }, index) => (
+              <div
+                key={`id-${index}`}
+                className="flex min-w-0 items-center justify-between space-x-4"
+              >
+                <div className="flex min-w-0 items-center space-x-2">
+                  <span
+                    aria-hidden="true"
+                    className={cn("size-2 shrink-0 rounded-xs", getColorClassName(color, "bg"))}
+                  />
+                  <p
+                    className={cn(
+                      // base
+                      "min-w-0 text-left",
+                      // text color
+                      "text-gray-700 dark:text-gray-300",
+                    )}
+                  >
+                    {category}
+                  </p>
+                </div>
                 <p
                   className={cn(
                     // base
-                    "min-w-0 text-right",
+                    "shrink-0 text-right font-medium whitespace-nowrap tabular-nums",
                     // text color
-                    "text-gray-700 dark:text-gray-300",
+                    "text-shark-900 dark:text-gray-50",
                   )}
                 >
-                  {category}
+                  {valueFormatter(value)}
                 </p>
               </div>
-              <p
-                className={cn(
-                  // base
-                  "shrink-0 text-right font-medium whitespace-nowrap tabular-nums",
-                  // text color
-                  "text-shark-900 dark:text-gray-50",
-                )}
-              >
-                {valueFormatter(value)}
-              </p>
-            </div>
-          ))}
+            ))}
         </div>
       </div>
     );

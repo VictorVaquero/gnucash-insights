@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 
+import { TooltipTable } from "@/components/charts/TooltipTable";
+
 interface Entry {
   name?: string | number;
   value?: number | string;
@@ -20,27 +22,21 @@ export const SimpleTooltip = (props: {
 }) => {
   const { active, label, payload, format, keepZero, total } = props;
   if (!active || !payload?.length) return null;
-  const rows = payload.filter((p) => keepZero || Number(p.value) !== 0);
-  if (rows.length === 0) return null;
-  const sum = rows.reduce((acc, p) => acc + Number(p.value ?? 0), 0);
+  const entries = payload
+    .filter((p) => keepZero || Number(p.value) !== 0)
+    .sort((a, b) => Number(b.value ?? 0) - Number(a.value ?? 0));
+  if (entries.length === 0) return null;
+  const sum = entries.reduce((acc, p) => acc + Number(p.value ?? 0), 0);
   return (
-    <div className="rounded-md border border-border bg-popover px-3 py-2 text-xs text-popover-foreground shadow-md">
-      {label != null && <p className="mb-1 font-medium">{label}</p>}
-      {rows.map((p) => (
-        <p key={String(p.name)} className="flex items-center justify-between gap-4 tabular-nums">
-          <span className="flex items-center gap-1.5">
-            <span className="size-2 rounded-full" style={{ backgroundColor: p.color }} />
-            {p.name}
-          </span>
-          <span>{format(Number(p.value ?? 0))}</span>
-        </p>
-      ))}
-      {total && rows.length > 1 && (
-        <p className="mt-1 flex justify-between gap-4 border-t border-border pt-1 font-medium tabular-nums">
-          <span>Σ</span>
-          <span>{format(sum)}</span>
-        </p>
-      )}
-    </div>
+    <TooltipTable
+      title={label}
+      rows={entries.map((p) => ({
+        key: String(p.name),
+        name: p.name,
+        value: format(Number(p.value ?? 0)),
+        color: p.color,
+      }))}
+      total={total && entries.length > 1 ? format(sum) : undefined}
+    />
   );
 };
