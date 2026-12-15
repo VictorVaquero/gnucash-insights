@@ -8,6 +8,7 @@ import { splitSumOptions } from "@/db/queries/global";
 import { getConfig } from "@/db/utils";
 import { useBrokerCash } from "@/hooks/useBrokerCash";
 import { useBook, useDB } from "@/hooks/useDB";
+import { useMarketGain } from "@/hooks/useMarketGain";
 import { useLocale } from "@/hooks/useLocale";
 import { cn } from "@/lib/utils";
 
@@ -26,7 +27,9 @@ export const BalancesBlock = (props: { className?: string }) => {
   const { locale } = useLocale();
   const { t } = useTranslation();
   // Cash waiting in a broker account sits under Investments in the ledger but isn't invested.
-  const invested = (investments ?? 0) - brokerCash;
+  // Holdings count at market value, the same figure the Investments page shows.
+  const gain = useMarketGain().totalGain();
+  const invested = (investments ?? 0) - brokerCash + gain;
   // Whatever the total holds that is not one of the rows above (cash, other accounts).
   const otherAssets = (assets ?? 0) - (checking ?? 0) - (savings ?? 0) - (investments ?? 0);
 
@@ -38,7 +41,7 @@ export const BalancesBlock = (props: { className?: string }) => {
       <section className="flex flex-col">
         <KpiRow
           name={t("summary.balances.assetsTotal")}
-          value={formatCurrency(assets ?? 0, locale, { compact: true })}
+          value={formatCurrency((assets ?? 0) + gain, locale, { compact: true })}
           emphasis
         />
         <KpiRow

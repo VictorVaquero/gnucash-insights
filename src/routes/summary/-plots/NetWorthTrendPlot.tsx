@@ -24,6 +24,7 @@ import { transactByAccountOptions } from "@/db/queries/summary";
 import { getConfig } from "@/db/utils";
 import { useBook, useDB } from "@/hooks/useDB";
 import { useChartScrubber } from "@/hooks/useChartScrubber";
+import { useMarketGain } from "@/hooks/useMarketGain";
 import { useLocale } from "@/hooks/useLocale";
 import { useSummaryPageContext } from "../-summaryPageContext";
 import { useDeflator } from "../-useDeflator";
@@ -155,6 +156,7 @@ export const NetWorthTrendPlot = () => {
   const { dateRange, chartPeriodicity } = useSummaryPageContext();
   const { deflate } = useDeflator();
   const dbconfig = getConfig(user);
+  const { gainOf } = useMarketGain();
 
   const { data: rawData } = useQuery(
     transactByAccountOptions({
@@ -172,9 +174,12 @@ export const NetWorthTrendPlot = () => {
       return carryBalancesForward(rawData)
         .filter((d) => d.date >= (dateRange.from.toISODate() ?? ""))
         .filter((d) => d.date <= (dateRange.to.toISODate() ?? ""))
-        .map((d) => ({ ...d, value: deflate(d.value, d.date) }));
+        .map((d) => ({
+          ...d,
+          value: deflate(d.value + gainOf(d.accountId, d.date, chartPeriodicity), d.date),
+        }));
     }
-  }, [rawData, dateRange, deflate]);
+  }, [rawData, dateRange, deflate, gainOf, chartPeriodicity]);
 
   if (!data || !dateRange)
     return (

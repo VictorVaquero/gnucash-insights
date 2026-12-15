@@ -27,6 +27,7 @@ import { getConfig } from "@/db/utils";
 import { useBook, useDB } from "@/hooks/useDB";
 import { useChartScrubber } from "@/hooks/useChartScrubber";
 import { TooltipTable } from "@/components/charts/TooltipTable";
+import { useMarketGain } from "@/hooks/useMarketGain";
 import { useLocale } from "@/hooks/useLocale";
 import { useQuery } from "@tanstack/react-query";
 import { useSummaryPageContext } from "../-summaryPageContext";
@@ -190,6 +191,7 @@ export const AssetAccountsPlot = () => {
   const { dateRange, chartPeriodicity } = useSummaryPageContext();
   const { deflate } = useDeflator();
   const dbconfig = getConfig(user);
+  const { gainOf } = useMarketGain();
 
   const { data: rawData } = useQuery(
     transactByAccountOptions({
@@ -210,9 +212,12 @@ export const AssetAccountsPlot = () => {
       return carryBalancesForward(rawData)
         .filter((d) => d.date >= (dateRange.from.toISODate() ?? ""))
         .filter((d) => d.date <= (dateRange.to.toISODate() ?? ""))
-        .map((d) => ({ ...d, value: deflate(d.value, d.date) }));
+        .map((d) => ({
+          ...d,
+          value: deflate(d.value + gainOf(d.accountId, d.date, chartPeriodicity), d.date),
+        }));
     }
-  }, [rawData, dateRange, deflate]);
+  }, [rawData, dateRange, deflate, gainOf, chartPeriodicity]);
 
   if (!data || !accounts || !dateRange)
     return (

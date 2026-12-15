@@ -1,12 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { annualizedReturn, heldDays, isCashLike, mentions, spanDays } from "./-returns";
+import {
+  annualizedReturn,
+  heldDays,
+  isCashName,
+  isFixedPrice,
+  mentions,
+  spanDays,
+} from "./-returns";
 
-describe("isCashLike", () => {
-  it("detects by name or pinned price", () => {
-    expect(isCashLike("Cash", [])).toBe(true);
-    expect(isCashLike("Fondo X", [{ date: "2024-01-01", value: 1 }])).toBe(true);
-    expect(isCashLike("Fondo X", [{ date: "2024-01-01", value: 12.3 }])).toBe(false);
-    expect(isCashLike("Fondo X", [])).toBe(false);
+describe("cash and fixed prices", () => {
+  it("tells cash by name and a fixed price by its history", () => {
+    expect(isCashName("Cash")).toBe(true);
+    expect(isCashName("Fondo X")).toBe(false);
+    expect(isFixedPrice([{ date: "2024-01-01", value: 1 }])).toBe(true);
+    expect(isFixedPrice([{ date: "2024-01-01", value: 12.3 }])).toBe(false);
+    expect(isFixedPrice([])).toBe(false);
   });
 });
 

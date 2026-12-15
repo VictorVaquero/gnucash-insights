@@ -14,7 +14,7 @@ import { getConfig } from "@/db/utils";
 import { useBook, useDB } from "@/hooks/useDB";
 import { useDeflator } from "./-useDeflator";
 import { pricePoints } from "./-portfolioSeries";
-import { annualizedReturn, heldDays, isCashLike, isCashName, mentions } from "./-returns";
+import { annualizedReturn, heldDays, isCashName, isFixedPrice, mentions } from "./-returns";
 
 export interface PricePoint {
   date: string;
@@ -54,6 +54,7 @@ export interface Holding {
   isClosed: boolean;
   /** Cash parking spot between investments: no real return, left out of gain and XIRR. */
   isCash: boolean;
+  isFixedPrice: boolean;
   /** Days from first purchase to the last sale (closed) or today (open). */
   heldDays: number;
   gain: number;
@@ -185,7 +186,7 @@ export const useHoldings = (): Portfolio => {
         .reduce((sum, l) => sum - l.value, 0);
       const isClosed = Math.abs(quantity) < 1e-6;
 
-      const isCash = !isDeposit && isCashLike(account.name, priceHistory);
+      const isCash = !isDeposit && isCashName(account.name);
       const gain = isCash ? 0 : marketValue + proceeds + incomeTotal - costBasis;
       const gainPct = !isCash && costBasis > 0 ? (gain / costBasis) * 100 : null;
 
@@ -216,6 +217,7 @@ export const useHoldings = (): Portfolio => {
         isDeposit,
         isClosed,
         isCash,
+        isFixedPrice: isFixedPrice(priceHistory),
         heldDays: heldDays(holdingLots, isClosed, today),
         gain,
         gainPct,

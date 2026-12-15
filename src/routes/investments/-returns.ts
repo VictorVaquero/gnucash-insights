@@ -18,16 +18,9 @@ const plain = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCa
 export const mentions = (text: string | null | undefined, holdingName: string): boolean =>
   !!text && ` ${plain(text).replace(/[^\p{L}\p{N}]+/gu, " ")} `.includes(` ${plain(holdingName)} `);
 
-/**
- * Cash-like holdings are parking spots for money moving between investments: they have no
- * market of their own (no quotes, or a price pinned at 1), so any "return" on them is just
- * the timing of transfers, never a real gain or loss.
- */
-export const isCashLike = (name: string, priceHistory: PricePoint[]): boolean => {
-  if (CASH_NAME.test(name)) return true;
-  if (priceHistory.length === 0) return false;
-  return priceHistory.every((p) => Math.abs(p.value - 1) < 0.005);
-};
+/** Priced at exactly 1 throughout: kept at what was paid for it, so it never goes stale. */
+export const isFixedPrice = (priceHistory: PricePoint[]): boolean =>
+  priceHistory.length > 0 && priceHistory.every((p) => Math.abs(p.value - 1) < 0.005);
 
 const days = (a: string, b: string) => (Date.parse(b) - Date.parse(a)) / 86_400_000;
 

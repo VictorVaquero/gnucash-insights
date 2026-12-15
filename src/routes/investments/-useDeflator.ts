@@ -4,7 +4,7 @@ import { useCallback, useMemo } from "react";
 import { buildDeflateFactors, deflateValue } from "@/common/deflate";
 import { cpiSeriesOptions } from "@/services/cpiService";
 import { useDomain } from "@/hooks/useDB";
-import { useInvestmentsPageContext } from "./-investmentsPageContext";
+import { useInvestmentsDeflate } from "./-investmentsPageContext";
 
 /**
  * Returns a `deflate(value, dateKey)` function that rescales a nominal amount tagged with
@@ -13,7 +13,7 @@ import { useInvestmentsPageContext } from "./-investmentsPageContext";
  * yet, it's the identity function, so callers can use it unconditionally.
  */
 export const useDeflator = () => {
-  const { deflate: enabled } = useInvestmentsPageContext();
+  const enabled = useInvestmentsDeflate();
   const { latestMonth } = useDomain();
   const { data: cpi } = useQuery(cpiSeriesOptions());
 

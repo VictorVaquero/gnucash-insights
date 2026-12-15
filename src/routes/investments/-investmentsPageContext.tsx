@@ -40,3 +40,9 @@ export function useInvestmentsPageContext() {
   }
   return ctx;
 }
+
+/** The inflation toggle, off outside the Investments page (holdings are also read elsewhere). */
+// eslint-disable-next-line react-refresh/only-export-components
+export function useInvestmentsDeflate() {
+  return use(InvestmentsPageContext)?.deflate ?? false;
+}

@@ -10,6 +10,7 @@ import { splitSumOptions } from "@/db/queries/global";
 import { AnyDB } from "@/db/dbType";
 import { getConfig } from "@/db/utils";
 import { useBrokerCash } from "@/hooks/useBrokerCash";
+import { useMarketGain } from "@/hooks/useMarketGain";
 import { useBook, useDB, useDomain } from "@/hooks/useDB";
 import { useTaxAccountIds } from "@/hooks/useTaxes";
 import { useOutliers } from "@/hooks/useOutliers";
@@ -94,12 +95,16 @@ export const KpiBlock = (props: { className?: string }) => {
 
   // `assets` is the parent of checking, savings and investments, so adding those on top of
   // it counted them twice. Liabilities are negative in GnuCash, so adding them nets them off.
-  const assets = deflate(useSum(db, bookId, [dbconf.assets]), latestDateKey);
+  const { totalGain } = useMarketGain();
+  const assets = deflate(useSum(db, bookId, [dbconf.assets]) + totalGain(), latestDateKey);
   const liabilities = deflate(useSum(db, bookId, [dbconf.liability]), latestDateKey);
   const checking = deflate(useSum(db, bookId, [dbconf.checking]), latestDateKey);
   const savings = deflate(useSum(db, bookId, [dbconf.savings]), latestDateKey);
   const brokerCash = deflate(useBrokerCash(), latestDateKey);
-  const prevAssets = deflate(useSum(db, bookId, [dbconf.assets], upToLatest), prevDateKey);
+  const prevAssets = deflate(
+    useSum(db, bookId, [dbconf.assets], upToLatest) + totalGain(prevDateKey),
+    prevDateKey,
+  );
   const prevLiabilities = deflate(useSum(db, bookId, [dbconf.liability], upToLatest), prevDateKey);
   const costsLast3 = deflate(
     useSum(db, bookId, [dbconf.expenses], {

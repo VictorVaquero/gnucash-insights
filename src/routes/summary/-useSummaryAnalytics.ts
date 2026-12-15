@@ -3,12 +3,18 @@ import { useMemo } from "react";
 import { buildInsights } from "@/common/insights";
 import { forecastNetWorth, rollingAverage } from "@/common/analytics";
 import { useCashflow } from "@/hooks/useCashflow";
+import { useMarketGain } from "@/hooks/useMarketGain";
 import { useSummaryPageContext } from "./-summaryPageContext";
 import { useExpenseAnalytics } from "@/routes/expenses/-useExpenseAnalytics";
 
 /** Cashflow history, savings-rate trend, net-worth forecast and plain-language insights. */
 export const useSummaryAnalytics = () => {
-  const { data: cashflow } = useCashflow();
+  const { data: ledgerCashflow } = useCashflow();
+  const { totalGain } = useMarketGain();
+  const cashflow = useMemo(
+    () => ledgerCashflow.map((m) => ({ ...m, netWorth: m.netWorth + totalGain(`${m.month}-01`) })),
+    [ledgerCashflow, totalGain],
+  );
   const { analytics } = useExpenseAnalytics();
   // The charts follow the date filter of the page.
   const { dateRange } = useSummaryPageContext();

@@ -14,6 +14,9 @@ export interface QualityHolding {
   quantity: number;
   isClosed: boolean;
   isCash: boolean;
+  /** Never moves, so an old price is not a stale one. */
+  isFixedPrice?: boolean;
+  isDeposit?: boolean;
   priceDate: string | null;
 }
 
@@ -113,7 +116,7 @@ export const checkQuality = (
     reason,
     splits: [],
   });
-  const live = holdings.filter((h) => !h.isClosed && !h.isCash);
+  const live = holdings.filter((h) => !h.isClosed && !h.isCash && !h.isFixedPrice && !h.isDeposit);
   const noPrice = live
     .filter((h) => h.priceDate == null)
     .map((h) => holdingItem(h, { key: "noPrice", params: { quantity: h.quantity } }));
