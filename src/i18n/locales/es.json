@@ -637,11 +637,27 @@
     "title": "Paleta de comandos",
     "placeholder": "Ir a una página o cuenta (Ctrl+K)…",
     "page": "Página",
-    "none": "Sin resultados"
+    "none": "Sin resultados",
+    "loading": "Cargando cuentas…"
   },
   "filterSheet": {
     "title": "Filtros",
     "buttonCount": "Filtros ({{count}})",
     "done": "Listo"
+  },
+  "accountTypes": {
+    "ASSET": "Activo",
+    "BANK": "Banco",
+    "CASH": "Efectivo",
+    "CREDIT": "Tarjeta de crédito",
+    "EQUITY": "Patrimonio",
+    "EXPENSE": "Gasto",
+    "INCOME": "Ingreso",
+    "LIABILITY": "Pasivo",
+    "MUTUAL": "Fondo",
+    "PAYABLE": "Por pagar",
+    "RECEIVABLE": "Por cobrar",
+    "STOCK": "Acciones",
+    "TRADING": "Cambio"
   }
 }

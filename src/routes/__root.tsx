@@ -142,7 +142,11 @@ const RootComponent = () => {
           </div>
         )}
         <Suspense>
-          <TanStackRouterDevtools />
+          {/* Bottom left, the default, sits on top of the sidebar buttons. */}
+          <TanStackRouterDevtools
+            position="bottom-right"
+            toggleButtonProps={{ style: { right: 72 } }}
+          />
         </Suspense>
       </main>
       <Footer />

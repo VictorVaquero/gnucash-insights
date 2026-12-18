@@ -31,7 +31,7 @@ export const CommandPalette = () => {
   const navigate = useNavigate();
   const { db } = useDB();
   const { bookId } = useBook();
-  const { data: accounts } = useQuery(accountsOptions({ db, bookId }));
+  const { data: accounts, isPending } = useQuery(accountsOptions({ db, bookId }));
   const { data: hiddenIds } = useQuery(hiddenAccountsOptions(db, bookId));
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -69,7 +69,12 @@ export const CommandPalette = () => {
       .map((a) => ({
         key: `acc:${a.id}`,
         label: accountPath(a.id, map),
-        hint: closed.has(a.id) ? `${a.accountType} · ${t("palette.closed")}` : a.accountType,
+        hint: [
+          t(`accountTypes.${a.accountType}`, a.accountType),
+          closed.has(a.id) && t("palette.closed"),
+        ]
+          .filter(Boolean)
+          .join(" · "),
         go: () => void navigate({ to: "/register", search: { account: a.id } }),
       }));
     return [...pages, ...accs];
@@ -142,7 +147,9 @@ export const CommandPalette = () => {
             </li>
           ))}
           {shown.length === 0 && (
-            <li className="px-4 py-3 text-sm text-muted-foreground">{t("palette.none")}</li>
+            <li className="px-4 py-3 text-sm text-muted-foreground">
+              {t(isPending ? "palette.loading" : "palette.none")}
+            </li>
           )}
         </ul>
       </div>

@@ -637,11 +637,27 @@
     "title": "Command palette",
     "placeholder": "Go to a page or account (Ctrl+K)…",
     "page": "Page",
-    "none": "Nothing found"
+    "none": "Nothing found",
+    "loading": "Loading accounts…"
   },
   "filterSheet": {
     "title": "Filters",
     "buttonCount": "Filters ({{count}})",
     "done": "Done"
+  },
+  "accountTypes": {
+    "ASSET": "Asset",
+    "BANK": "Bank",
+    "CASH": "Cash",
+    "CREDIT": "Credit card",
+    "EQUITY": "Equity",
+    "EXPENSE": "Expense",
+    "INCOME": "Income",
+    "LIABILITY": "Liability",
+    "MUTUAL": "Fund",
+    "PAYABLE": "Payable",
+    "RECEIVABLE": "Receivable",
+    "STOCK": "Stock",
+    "TRADING": "Trading"
   }
 }

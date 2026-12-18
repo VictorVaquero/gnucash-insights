@@ -573,7 +573,7 @@ export const RegisterView = ({
       {t("register.summary", {
         count: rows.length,
         total: register.length,
-        type: account?.accountType ?? "",
+        type: account ? t(`accountTypes.${account.accountType}`, account.accountType) : "",
       })}{" "}
       · {t(`register.cols.${leftKey}`)}: {formatCurrency(totals.debit, locale)} ·{" "}
       {t(`register.cols.${rightKey}`)}: {formatCurrency(totals.credit, locale)} ·{" "}

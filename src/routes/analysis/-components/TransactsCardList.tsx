@@ -68,7 +68,7 @@ const TransactCard = ({
             </span>
           </div>
           <span className="inline-block mt-2 px-2 py-0.5 rounded-full text-xs bg-muted text-muted-foreground">
-            {row.accountType}
+            {t(`accountTypes.${row.accountType}`, row.accountType)}
           </span>
         </button>
       </div>

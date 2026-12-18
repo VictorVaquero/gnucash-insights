@@ -8,6 +8,7 @@ test("Ctrl+K opens the palette and jumps to an account's register", async ({ pag
   const box = page.getByRole("combobox", { name: /Go to a page or account/ });
   await expect(box).toBeFocused();
   await box.fill("groceries");
+  await expect(page.getByRole("option", { name: /Groceries/ })).toBeVisible();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/register\?account=/);
   await expect(page.getByTestId("register-table")).toBeVisible();

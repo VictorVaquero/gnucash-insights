@@ -68,7 +68,7 @@ const buildColumns = (t: (key: string, opts?: Record<string, unknown>) => string
           TYPE_CHIP[info.getValue()] ?? "bg-muted text-foreground/80",
         )}
       >
-        {info.getValue()}
+        {t(`accountTypes.${info.getValue()}`, { defaultValue: info.getValue() })}
       </span>
     ),
     footer: (info) => info.column.id,
