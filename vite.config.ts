@@ -1,6 +1,8 @@
 import tailwindcss from "@tailwindcss/vite";
 import tanstackRouter from "@tanstack/router-plugin/vite";
 import react from "@vitejs/plugin-react";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import * as path from "path";
 import { defineConfig, loadEnv, type Plugin, type ViteDevServer } from "vite";
 
@@ -43,47 +45,78 @@ function devGuestApiPlugin(): Plugin {
   return {
     name: "dev-guest-turso-api",
     apply: "serve",
-    configureServer(server: ViteDevServer) {
-      server.middlewares.use("/dashboard/api/turso-token", async (req, res) => {
-        if (req.method !== "POST") {
-          res.statusCode = 405;
-          res.end();
-          return;
-        }
+    configureServer: addGuestEndpoint,
+    configurePreviewServer: addGuestEndpoint,
+  };
+}
 
-        const orgSlug = process.env.TURSO_ORG_SLUG;
-        const platformToken = process.env.TURSO_PLATFORM_TOKEN;
-        const guestDatabaseName = process.env.TURSO_GUEST_DATABASE_NAME;
-        const guestDatabaseUrl = process.env.TURSO_GUEST_DATABASE_URL;
+function addGuestEndpoint(server: Pick<ViteDevServer, "middlewares">) {
+  server.middlewares.use("/dashboard/api/turso-token", async (req, res) => {
+    if (req.method !== "POST") {
+      res.statusCode = 405;
+      res.end();
+      return;
+    }
 
-        if (!orgSlug || !platformToken || !guestDatabaseName || !guestDatabaseUrl) {
-          res.statusCode = 500;
-          res.setHeader("Content-Type", "application/json");
-          res.end(
-            JSON.stringify({
-              error:
-                "Missing Turso guest env vars — run 'vercel env pull .env.local' first (see .env.example)",
-            }),
-          );
-          return;
-        }
+    const orgSlug = process.env.TURSO_ORG_SLUG;
+    const platformToken = process.env.TURSO_PLATFORM_TOKEN;
+    const guestDatabaseName = process.env.TURSO_GUEST_DATABASE_NAME;
+    const guestDatabaseUrl = process.env.TURSO_GUEST_DATABASE_URL;
 
-        try {
-          const token = await mintReadOnlyToken(orgSlug, platformToken, guestDatabaseName);
-          res.setHeader("Content-Type", "application/json");
-          res.end(
-            JSON.stringify({
-              url: guestDatabaseUrl,
-              token,
-              expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
-              accountConfig: GUEST_ACCOUNT_CONFIG,
-            }),
-          );
-        } catch (error) {
-          console.error("[dev-guest-turso-api] token mint failed", error);
-          res.statusCode = 502;
-          res.end(JSON.stringify({ error: "Guest token mint failed" }));
-        }
+    if (!orgSlug || !platformToken || !guestDatabaseName || !guestDatabaseUrl) {
+      res.statusCode = 500;
+      res.setHeader("Content-Type", "application/json");
+      res.end(
+        JSON.stringify({
+          error:
+            "Missing Turso guest env vars — run 'vercel env pull .env.local' first (see .env.example)",
+        }),
+      );
+      return;
+    }
+
+    try {
+      const token = await mintReadOnlyToken(orgSlug, platformToken, guestDatabaseName);
+      res.setHeader("Content-Type", "application/json");
+      res.end(
+        JSON.stringify({
+          url: guestDatabaseUrl,
+          token,
+          expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+          accountConfig: GUEST_ACCOUNT_CONFIG,
+        }),
+      );
+    } catch (error) {
+      console.error("[dev-guest-turso-api] token mint failed", error);
+      res.statusCode = 502;
+      res.end(JSON.stringify({ error: "Guest token mint failed" }));
+    }
+  });
+}
+
+// Writes the service worker with the list of built files, so every page opens without a
+// connection -- including the lazily loaded ones that were never visited.
+function offlineShellPlugin(): Plugin {
+  const base = "/dashboard/";
+  return {
+    name: "offline-shell",
+    apply: "build",
+    enforce: "post",
+    generateBundle(_, bundle) {
+      const files = [
+        "index.html",
+        "site.webmanifest",
+        "favicon.ico",
+        "android-chrome-192x192.png",
+        ...Object.keys(bundle).filter((name) => /\.(js|css|woff2?)$/.test(name)),
+      ].map((name) => base + name);
+      const version = createHash("sha256").update(files.join()).digest("hex").slice(0, 12);
+      this.emitFile({
+        type: "asset",
+        fileName: "sw.js",
+        source: readFileSync(path.resolve(__dirname, "scripts/sw.template.js"), "utf8")
+          .replace("__VERSION__", version)
+          .replace("= __FILES__;", `= ${JSON.stringify([...new Set(files)])};`),
       });
     },
   };
@@ -101,6 +134,7 @@ export default defineConfig(({ mode }) => {
       tanstackRouter(),
       react({ babel: { plugins: [["babel-plugin-react-compiler", {}]] } }),
       devGuestApiPlugin(),
+      offlineShellPlugin(),
     ],
     resolve: {
       alias: [{ find: "@", replacement: path.resolve(__dirname, "src") }],

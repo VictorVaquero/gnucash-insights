@@ -63,7 +63,9 @@
       "not": "NO",
       "remove": "Quitar filtro {{filter}}",
       "clear": "Quitar todos"
-    }
+    },
+    "offline": "Sin conexión · datos guardados",
+    "offlineMissing": "No abriste esta página con conexión, así que no hay copia guardada de sus datos."
   },
   "login": {
     "heading": "Bienvenido de nuevo",

@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { faBolt, faChartPie, faLock, faWallet } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { motion } from "motion/react";
+import { motion, MotionConfig } from "motion/react";
 import { useCallback } from "react";
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis } from "recharts";
 import { useTranslation } from "react-i18next";
@@ -111,58 +111,64 @@ const Home = () => {
   }, [signInGuest, router]);
 
   return (
-    <div className="w-full min-h-full flex items-center justify-center px-6 sm:px-10 py-12">
-      <div className="w-full max-w-5xl grid grid-cols-1 md:grid-cols-2 gap-10 md:gap-6 items-center">
-        <motion.div initial={MOTION_INITIAL} animate={MOTION_ANIMATE} transition={HERO_TRANSITION}>
-          <div className="flex items-center gap-2 text-brand">
-            <FontAwesomeIcon icon={faWallet} className="h-5 w-5" />
-            <span className="text-sm font-medium tracking-wide">GnuCash Insights</span>
-          </div>
+    <MotionConfig reducedMotion="user">
+      <div className="w-full min-h-full flex items-center justify-center px-6 sm:px-10 py-12">
+        <div className="w-full max-w-5xl grid grid-cols-1 md:grid-cols-2 gap-10 md:gap-6 items-center">
+          <motion.div
+            initial={MOTION_INITIAL}
+            animate={MOTION_ANIMATE}
+            transition={HERO_TRANSITION}
+          >
+            <div className="flex items-center gap-2 text-brand">
+              <FontAwesomeIcon icon={faWallet} className="h-5 w-5" />
+              <span className="text-sm font-medium tracking-wide">GnuCash Insights</span>
+            </div>
 
-          <h1 className="mt-4 text-4xl sm:text-5xl lg:text-6xl font-bold text-foreground leading-tight">
-            {t("home.hero.titleLine1")}
-            <br />
-            {t("home.hero.titleLine2")}
-          </h1>
+            <h1 className="mt-4 text-4xl sm:text-5xl lg:text-6xl font-bold text-foreground leading-tight">
+              {t("home.hero.titleLine1")}
+              <br />
+              {t("home.hero.titleLine2")}
+            </h1>
 
-          <p className="mt-5 text-lg text-foreground font-light max-w-md">
-            {t("home.hero.subtitle")}
-          </p>
+            <p className="mt-5 text-lg text-foreground font-light max-w-md">
+              {t("home.hero.subtitle")}
+            </p>
 
-          <div className="mt-8 flex flex-wrap gap-3">
-            <button
-              onClick={handleGuestSignIn}
-              className="px-5 py-3 rounded-md bg-sky-500 hover:bg-sky-400 text-shark-950 font-medium transition-colors"
-            >
-              {t("home.actions.tryGuest")}
-            </button>
-            <Link
-              to="/login"
-              search={LOGIN_SEARCH}
-              className="px-5 py-3 rounded-md border border-border text-foreground hover:bg-accent font-medium transition-colors"
-            >
-              {t("home.actions.signIn")}
-            </Link>
-          </div>
-
-          <ul className="mt-10 space-y-3">
-            {FEATURES.map((feature) => (
-              <li
-                key={feature.textKey}
-                className="flex items-center gap-3 text-foreground font-light"
+            <div className="mt-8 flex flex-wrap gap-3">
+              <button
+                onClick={handleGuestSignIn}
+                className="px-5 py-3 rounded-md bg-sky-500 hover:bg-sky-400 text-shark-950 font-medium transition-colors"
               >
-                <FontAwesomeIcon icon={feature.icon} className="h-4 w-4 text-brand shrink-0" />
-                <span>{t(feature.textKey)}</span>
-              </li>
-            ))}
-          </ul>
-        </motion.div>
+                {t("home.actions.tryGuest")}
+              </button>
+              <Link
+                to="/login"
+                search={LOGIN_SEARCH}
+                className="px-5 py-3 rounded-md border border-border text-foreground hover:bg-accent font-medium transition-colors"
+              >
+                {t("home.actions.signIn")}
+              </Link>
+            </div>
 
-        <div className="flex justify-center md:justify-end">
-          <PreviewPanel />
+            <ul className="mt-10 space-y-3">
+              {FEATURES.map((feature) => (
+                <li
+                  key={feature.textKey}
+                  className="flex items-center gap-3 text-foreground font-light"
+                >
+                  <FontAwesomeIcon icon={feature.icon} className="h-4 w-4 text-brand shrink-0" />
+                  <span>{t(feature.textKey)}</span>
+                </li>
+              ))}
+            </ul>
+          </motion.div>
+
+          <div className="flex justify-center md:justify-end">
+            <PreviewPanel />
+          </div>
         </div>
       </div>
-    </div>
+    </MotionConfig>
   );
 };
 

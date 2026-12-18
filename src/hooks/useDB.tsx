@@ -5,6 +5,13 @@ import { AppDatabase } from "@/db/dbType";
 import { setAccountConfig } from "@/db/utils";
 import { DomainContext } from "@/contexts/GlobalContext";
 import { setupTursoDB } from "@/services/DbService";
+import {
+  clearOfflineData,
+  isNetworkFailure,
+  loadOfflineToken,
+  saveOfflineToken,
+  unreachable,
+} from "@/services/offlineCache";
 import { fetchTursoToken } from "@/services/tursoService";
 import { queryOptions, skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -31,9 +38,18 @@ const tursoTokenOptions = ({
     queryFn: !enabled
       ? skipToken
       : async () => {
-          const idToken = await getIdToken();
-          if (!idToken) throw new Error("No Cognito ID token available");
-          return fetchTursoToken({ idToken });
+          try {
+            const idToken = await getIdToken();
+            if (!idToken) throw new Error("No Cognito ID token available");
+            const token = await fetchTursoToken({ idToken });
+            saveOfflineToken(user, token);
+            return token;
+          } catch (error) {
+            const saved = isNetworkFailure(error) ? loadOfflineToken(user) : undefined;
+            if (saved) return saved;
+            if (isNetworkFailure(error)) unreachable.set(true);
+            throw error;
+          }
         },
     enabled,
     staleTime: TURSO_TOKEN_STALE_MS,
@@ -48,7 +64,7 @@ export const useSetupDB = ({
   user: string | undefined;
   getIdToken?: () => Promise<string | undefined>;
 }) => {
-  const { data: tursoToken, isError } = useQuery(tursoTokenOptions({ user, getIdToken }));
+  const { data: tursoToken, isError, error } = useQuery(tursoTokenOptions({ user, getIdToken }));
   const queryClient = useQueryClient();
 
   const db: AppDatabase | undefined = useMemo(
@@ -60,11 +76,20 @@ export const useSetupDB = ({
     if (tursoToken && user) setAccountConfig(user, tursoToken.accountConfig);
   }, [tursoToken, user]);
 
+  // A saved token is stale once the connection is back.
+  useEffect(() => {
+    const renew = () => queryClient.invalidateQueries({ queryKey: ["tursoToken", user] });
+    window.addEventListener("online", renew);
+    return () => window.removeEventListener("online", renew);
+  }, [queryClient, user]);
+
   const resetSetupDB = useCallback(() => {
+    clearOfflineData();
     queryClient.removeQueries({ queryKey: ["tursoToken", user] });
   }, [queryClient, user]);
 
-  return { data: db, isError, resetSetupDB };
+  // Losing the connection is not a reason to end the session.
+  return { data: db, isError: isError && !isNetworkFailure(error), resetSetupDB };
 };
 
 export const useDB = () => {

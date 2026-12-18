@@ -63,7 +63,9 @@
       "not": "NOT",
       "remove": "Remove filter {{filter}}",
       "clear": "Clear all"
-    }
+    },
+    "offline": "Offline · showing saved data",
+    "offlineMissing": "This page wasn't opened while you were online, so there is no saved copy of its data."
   },
   "login": {
     "heading": "Welcome back",

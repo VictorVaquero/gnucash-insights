@@ -7,7 +7,7 @@ import {
 } from "@tanstack/react-router";
 import { AppDatabase } from "@/db/dbType";
 import { DateTime } from "luxon";
-import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 
 import { CommandPalette } from "@/components/CommandPalette";
@@ -17,6 +17,8 @@ import { Footer } from "@/components/Footer.tsx";
 import { MobileHeader } from "@/components/MobileHeader";
 import { SideBar } from "@/components/SideBar.tsx";
 import { BarLoader } from "@/components/ui/BarLoader";
+import { useOnline } from "@/hooks/useOnline";
+import { missingData } from "@/services/offlineCache";
 import { useAuthSetup } from "@/hooks/useAuth";
 import { useTheme } from "@/hooks/useTheme";
 import { useIsNarrowViewport } from "@/common/utils";
@@ -92,6 +94,15 @@ const RootComponent = () => {
     mainRef.current?.focus({ preventScroll: true });
   }, [pathname]);
 
+  const online = useOnline();
+  const missing = useSyncExternalStore(missingData.subscribe, missingData.get);
+  // Each page finds out for itself whether its data is saved.
+  const [prevPathname, setPrevPathname] = useState(pathname);
+  if (pathname !== prevPathname) {
+    setPrevPathname(pathname);
+    missingData.set(false);
+  }
+
   // Once signed in, account config/db/book loading is async (Turso token fetch, default book
   // lookup). Routes read that state unconditionally, so rendering the Outlet before it's ready
   // throws ("Account config not yet loaded"). Unauthenticated routes (e.g. /login) don't need it.
@@ -119,7 +130,11 @@ const RootComponent = () => {
           isAuthenticated && "md:pl-14",
         )}
       >
-        {isAppDataReady ? (
+        {isAuthenticated && (missing || (!online && !isAppDataReady)) ? (
+          <p className="px-6 pt-24 text-center text-sm text-muted-foreground">
+            {t("common.offlineMissing")}
+          </p>
+        ) : isAppDataReady ? (
           <Outlet />
         ) : (
           <div className="flex h-full w-full items-center justify-center pt-24">

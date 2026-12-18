@@ -8,6 +8,7 @@ import "./index.css";
 
 import { routeTree } from "./routeTree.gen";
 
+import { OfflineNotice } from "./components/OfflineNotice.tsx";
 import { AppDatabase } from "./db/dbType";
 import { DomainContext } from "./contexts/GlobalContext.tsx";
 import { getBooks, getDomain } from "./db/queries/global.ts";
@@ -31,6 +32,8 @@ const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: Infinity,
+      // Run queries without a connection too: the database client answers from its saved copy.
+      networkMode: "always",
     },
   },
 });
@@ -155,6 +158,7 @@ const GlobalCOntextProvider = () => {
   return (
     <DomainContext.Provider value={domainContextValue}>
       <RouterProvider router={router} context={routerContext} />
+      <OfflineNotice />
       <Suspense>
         <ReactQueryDevtools />
       </Suspense>
@@ -182,6 +186,13 @@ const App = () => {
     </React.StrictMode>
   );
 };
+
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  // Lets the installed app open without a connection (see the offline-shell plugin).
+  navigator.serviceWorker
+    .register(`${import.meta.env.BASE_URL}sw.js`)
+    .catch((error) => console.warn("Service worker not registered", error));
+}
 
 if (import.meta.env.DEV) {
   const { default: axe } = await import("@axe-core/react");
