@@ -5,6 +5,7 @@ import { AnyDB } from "../dbType";
 import { DateTime } from "luxon";
 import { accountsTable, splitsTable, timeTable, transactionsTable } from "../schema";
 import { getConfig, subqueryColumnName } from "../utils";
+import { splitValueInBookCurrency } from "./currency";
 import { fullTransactionsQuery, getAccountsClosureQuery } from "./global";
 
 const getTravelExpensesByAccountQuery = <TDB extends AnyDB>({
@@ -276,53 +277,52 @@ const getTravelExpenseKPIsQuery = <TDB extends AnyDB>({
 }) => {
   const dbconf = getConfig(user);
   const accounts = getAccountsClosureQuery(db, [dbconf.expenses]);
+  const value = splitValueInBookCurrency(db);
 
   return db
     .select({
       total_lm: sql<number>`sum(CASE WHEN ${and(
         gte(timeTable.ymd, latestMonth),
-      )} THEN ${splitsTable.value} ELSE 0 END) `,
+      )} THEN ${value} ELSE 0 END) `,
       expense_lm: sql<number>`sum(CASE WHEN ${and(
         gte(timeTable.ymd, latestMonth),
       )} AND substr(${transactionsTable.slNotes}, 0, ${
         dbconf.tripDesc.length + 1
-      }) = ${dbconf.tripDesc} THEN ${splitsTable.value} ELSE 0 END) `,
+      }) = ${dbconf.tripDesc} THEN ${value} ELSE 0 END) `,
       total_3m: sql<number>`sum(CASE WHEN ${and(
         gte(timeTable.ymd, latestMonth.minus({ months: 3 })),
         lt(timeTable.ymd, latestMonth),
-      )} THEN ${splitsTable.value} ELSE 0 END) `,
+      )} THEN ${value} ELSE 0 END) `,
       expense_3m: sql<number>`sum(CASE WHEN ${and(
         gte(timeTable.ymd, latestMonth.minus({ months: 3 })),
         lt(timeTable.ymd, latestMonth),
       )} AND substr(${transactionsTable.slNotes}, 0, ${
         dbconf.tripDesc.length + 1
-      }) = ${dbconf.tripDesc} THEN ${splitsTable.value} ELSE 0 END) `,
+      }) = ${dbconf.tripDesc} THEN ${value} ELSE 0 END) `,
       total_6m: sql<number>`sum(CASE WHEN ${and(
         gte(timeTable.ymd, latestMonth.minus({ months: 6 })),
         lt(timeTable.ymd, latestMonth),
-      )} THEN ${splitsTable.value} ELSE 0 END) `,
+      )} THEN ${value} ELSE 0 END) `,
       expense_6m: sql<number>`sum(CASE WHEN ${and(
         gte(timeTable.ymd, latestMonth.minus({ months: 6 })),
         lt(timeTable.ymd, latestMonth),
       )} AND substr(${transactionsTable.slNotes}, 0, ${
         dbconf.tripDesc.length + 1
-      }) = ${dbconf.tripDesc} THEN ${splitsTable.value} ELSE 0 END) `,
+      }) = ${dbconf.tripDesc} THEN ${value} ELSE 0 END) `,
       total_1y: sql<number>`sum(CASE WHEN ${and(
         gte(timeTable.ymd, latestMonth.minus({ years: 1 })),
         lt(timeTable.ymd, latestMonth),
-      )} THEN ${splitsTable.value} ELSE 0 END) `,
+      )} THEN ${value} ELSE 0 END) `,
       expense_1y: sql<number>`sum(CASE WHEN ${and(
         gte(timeTable.ymd, latestMonth.minus({ years: 1 })),
         lt(timeTable.ymd, latestMonth),
       )} AND substr(${transactionsTable.slNotes}, 0, ${
         dbconf.tripDesc.length + 1
-      }) = ${dbconf.tripDesc} THEN ${splitsTable.value} ELSE 0 END) `,
-      total_all: sql<number>`sum(${splitsTable.value}) `,
+      }) = ${dbconf.tripDesc} THEN ${value} ELSE 0 END) `,
+      total_all: sql<number>`sum(${value}) `,
       expense_all: sql<number>`sum(CASE WHEN substr(${
         transactionsTable.slNotes
-      }, 0, ${dbconf.tripDesc.length + 1}) = ${dbconf.tripDesc} THEN ${
-        splitsTable.value
-      } ELSE 0 END) `,
+      }, 0, ${dbconf.tripDesc.length + 1}) = ${dbconf.tripDesc} THEN ${value} ELSE 0 END) `,
     })
     .from(transactionsTable)
     .innerJoin(splitsTable, eq(transactionsTable.id, splitsTable.transactionId))
