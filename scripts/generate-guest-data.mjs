@@ -96,8 +96,8 @@ const freelance = addAccount("Freelance", "INCOME", income);
 const interestIncome = addAccount("Interest Income", "INCOME", income);
 const otherIncome = addAccount("Other Income", "INCOME", income);
 
-const housing = addAccount("Housing", "LIABILITY", liabilities);
-const rentOwed = addAccount("Rent Owed", "LIABILITY", housing);
+const housing = addAccount("Housing", "EXPENSE", expenses);
+const rent = addAccount("Rent", "EXPENSE", housing);
 
 const groceries = addAccount("Groceries", "EXPENSE", expenses);
 const restaurants = addAccount("Restaurants & Bars", "EXPENSE", expenses);
@@ -159,13 +159,13 @@ const MERCHANTS = {
 };
 
 const TRIP_NAMES = [
-  "Trip Lisbon 2023",
-  "Trip Alps Hiking 2023",
-  "Trip Rome 2024",
-  "Trip Coastal Roadtrip 2024",
-  "Trip Mountain Camp 2025",
-  "Trip City Break 2025",
-  "Trip Island Getaway 2026",
+  "Trip Lisbon",
+  "Trip Alps Hiking",
+  "Trip Rome",
+  "Trip Coastal Roadtrip",
+  "Trip Mountain Camp",
+  "Trip City Break",
+  "Trip Island Getaway",
 ];
 
 // --- Time range ---
@@ -199,6 +199,8 @@ const transactions = [];
 const splits = [];
 
 const addTransaction = ({ date, description, slNotes = null, legs }) => {
+  // Nothing is dated in the future, whatever day of the month the seed runs.
+  if (date > END_DATE) return null;
   const txId = id();
   transactions.push({
     id: txId,
@@ -281,7 +283,7 @@ for (let m = 0; m <= MONTHS; m++) {
     description: "Rent",
     legs: [
       { account: checking, value: -rentAmount },
-      { account: rentOwed, value: rentAmount },
+      { account: rent, value: rentAmount },
     ],
   });
 
@@ -404,8 +406,8 @@ for (let m = 0; m <= MONTHS; m++) {
 // so travelExpensesByAccountOptions / tripDesc ("Trip") filters find them.
 const numTrips = Math.min(TRIP_NAMES.length, Math.max(2, Math.floor(MONTHS / 6)));
 for (let t = 0; t < numTrips; t++) {
-  const tripName = TRIP_NAMES[t];
   const tripStart = addDays(startDate, Math.floor(((t + 0.5) / numTrips) * (MONTHS * 30)));
+  const tripName = `${TRIP_NAMES[t]} ${tripStart.getUTCFullYear()}`;
   if (tripStart > END_DATE) continue;
   const tripLegs = randInt(3, 6);
   for (let l = 0; l < tripLegs; l++) {
@@ -463,10 +465,14 @@ const RAW_TABLES = [
 for (const t of RAW_TABLES) p(`DELETE FROM "${t}";`);
 
 // books
+const priceCount =
+  Array.from({ length: MONTHS + 1 }, (_, m) => addMonths(startDate, m)).filter((d) => d <= END_DATE)
+    .length *
+  (Object.keys(HOLDING_PRICES).length + 1);
 p(
   `INSERT INTO books (id, version, count_account, count_budget, count_commodity, count_price, count_schedxaction, count_transaction) VALUES (${sqlStr(
     bookId,
-  )}, '2.0.0', ${accounts.length}, NULL, 4, 0, 0, ${transactions.length});`,
+  )}, '2.0.0', ${accounts.length}, NULL, 4, ${priceCount}, 0, ${transactions.length});`,
 );
 
 // commodities
