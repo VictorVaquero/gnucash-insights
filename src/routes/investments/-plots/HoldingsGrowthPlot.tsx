@@ -241,7 +241,10 @@ export const HoldingsGrowthPlot = () => {
           );
         })}
       </div>
-      <div ref={containerRef} className="relative w-full flex-1 min-h-0 touch-none">
+      <div
+        ref={containerRef}
+        className="relative w-full h-56 shrink-0 md:h-auto md:shrink md:flex-1 md:min-h-0 touch-none"
+      >
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={chartData} margin={margin}>
             <CartesianGrid strokeOpacity={0.1} vertical={false} />

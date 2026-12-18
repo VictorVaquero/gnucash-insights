@@ -14,7 +14,7 @@ export function ChartKeyValue({ label, value, className }: ChartKeyValueProps) {
   return (
     <div
       className={cn(
-        "pointer-events-none absolute top-1 right-2 flex flex-col items-end text-right",
+        "pointer-events-none absolute top-1 right-2 z-10 flex flex-col items-end rounded bg-background/85 px-1 text-right",
         className,
       )}
     >

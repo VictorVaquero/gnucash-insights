@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import { BarLoader } from "@/components/ui/BarLoader";
 
 import { formatCurrency, formatNumber } from "@/common/utils.ts";
 import { KpiCard } from "@/components/KpiCard.tsx";
@@ -21,7 +22,7 @@ export const KpiBlock = (props: { className?: string }) => {
   const { locale } = useLocale();
   const { t } = useTranslation();
   const { deflate } = useInvestmentsPageContext();
-  const { holdings, totalMarketValue, totalGain, totalGainPct, xirrNominal, xirrReal } =
+  const { holdings, totalMarketValue, totalGain, totalGainPct, xirrNominal, xirrReal, isLoading } =
     useHoldings();
 
   const { best, worst } = useMemo(() => {
@@ -34,6 +35,16 @@ export const KpiBlock = (props: { className?: string }) => {
   }, [holdings]);
 
   const annualized = deflate ? xirrReal : xirrNominal;
+
+  // Zeros while the data is still on its way would read as "you have nothing".
+  if (isLoading)
+    return (
+      <Card className={cn(props.className)}>
+        <CardContent className="flex h-32 items-center justify-center pt-4">
+          <BarLoader />
+        </CardContent>
+      </Card>
+    );
 
   return (
     <Card className={cn(props.className)}>

@@ -29,7 +29,7 @@ const InvestmentsContent = () => {
         <InflationToggle />
       </div>
       <KpiBlock />
-      <div className="h-80 md:h-96 shrink-0">
+      <div className="md:h-96 shrink-0">
         <ChartCard title={t("investments.chart.growth")} hint={t("investments.chart.growthHint")}>
           <HoldingsGrowthPlot />
         </ChartCard>

@@ -346,7 +346,7 @@
     "chart": {
       "income": "Ingresos",
       "expense": "Gastos",
-      "analyzing": "Analizando {{count}} de {{total}} transacciones",
+      "analyzing": "Analizando {{count}} de {{total}} apuntes",
       "resetSelection": "Restablecer a lo filtrado",
       "compare": "Comparar con el año anterior",
       "prevYear": "Año anterior",

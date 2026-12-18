@@ -28,7 +28,7 @@ export const CollapsibleSection = (props: {
               ? t("common.collapseSection", { title: props.title })
               : t("common.expandSection", { title: props.title })
           }
-          className="text-muted-foreground hover:text-foreground"
+          className="-m-2 p-2 text-muted-foreground hover:text-foreground"
         >
           <svg
             xmlns="http://www.w3.org/2000/svg"

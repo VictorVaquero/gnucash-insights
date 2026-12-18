@@ -103,7 +103,7 @@ export const ChartCard = (props: {
                 aria-label={label}
                 aria-pressed={isExpanded}
                 title={label}
-                className="self-center text-muted-foreground hover:text-foreground"
+                className="-m-2 p-2 self-center text-muted-foreground hover:text-foreground"
               >
                 <ExpandIcon expanded={isExpanded} />
               </button>

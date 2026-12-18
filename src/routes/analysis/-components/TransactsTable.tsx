@@ -333,7 +333,7 @@ const TableBody = ({
   );
 };
 
-const PAGE_SIZE_OPTIONS = [10, 20, 30, 40, 50];
+const PAGE_SIZE_OPTIONS = [8, 10, 20, 30, 40, 50];
 
 // Render values (canPreviousPage, pageIndex, pageCount, ...) are computed by the parent and
 // passed as plain props -- see the TableBody comment above for why calling table.getXxx()

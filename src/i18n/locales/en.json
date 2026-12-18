@@ -346,7 +346,7 @@
     "chart": {
       "income": "Income",
       "expense": "Expenses",
-      "analyzing": "Analyzing {{count}} of {{total}} transactions",
+      "analyzing": "Analyzing {{count}} of {{total}} entries",
       "resetSelection": "Reset to filtered",
       "compare": "Compare with previous year",
       "prevYear": "Previous year",

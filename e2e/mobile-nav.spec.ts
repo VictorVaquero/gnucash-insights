@@ -42,3 +42,11 @@ test("every page is reachable from the bottom bar", async ({ page }) => {
     await expect(more).toHaveAttribute("aria-expanded", "false");
   }
 });
+
+test("the investments growth chart has a height on phones", async ({ page }) => {
+  await guestLogin(page);
+  await page.goto("investments");
+  await expect
+    .poll(async () => (await page.locator(".recharts-surface").first().boundingBox())?.height ?? 0)
+    .toBeGreaterThan(100);
+});

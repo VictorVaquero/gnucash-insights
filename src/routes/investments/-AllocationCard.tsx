@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { BarLoader } from "@/components/ui/BarLoader";
 
 import { formatCurrency, formatNumber } from "@/common/utils";
 import { useLocale } from "@/hooks/useLocale";
@@ -38,15 +39,16 @@ const Bars = (props: { title: string; slices: Slice[] }) => {
 export const AllocationCard = () => {
   const { t } = useTranslation();
   const { locale } = useLocale();
-  const { holdings } = useHoldings();
+  const { holdings, isLoading } = useHoldings();
   const a = allocation(holdings);
+  if (isLoading) return <BarLoader />;
   if (a.byHolding.length === 0)
     return <p className="text-sm text-muted-foreground">{t("investments.allocation.empty")}</p>;
   const top = a.byHolding[0];
   return (
     <div className="flex flex-col gap-4" data-testid="allocation-card">
       {a.topShare >= 0.4 && (
-        <p className="text-sm text-amber-600 dark:text-amber-400">
+        <p className="text-sm text-amber-700 dark:text-amber-400">
           {t("investments.allocation.concentrated", {
             name: top.name,
             share: formatNumber(a.topShare * 100, locale, { digits: 0 }),

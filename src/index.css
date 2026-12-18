@@ -82,11 +82,13 @@
   --input: var(--color-slate-200);
   --ring: var(--color-slate-400);
   --brand: var(--color-sky-700);
+  --color-green-600: var(--color-green-700);
+  --color-red-600: var(--color-red-700);
 }
 
 .dark {
   --background: var(--color-shark-900);
-  --foreground: var(--color-shark-50);
+  --foreground: var(--color-slate-200);
   --primary: var(--color-shark-50);
   --primary-foreground: var(--color-shark-950);
   --secondary: var(--color-shark-800);
@@ -98,11 +100,14 @@
   --destructive: var(--color-red-600);
   --destructive-foreground: white;
   --popover: var(--color-shark-900);
-  --popover-foreground: var(--color-shark-50);
+  --popover-foreground: var(--color-slate-200);
   --border: var(--color-shark-700);
   --input: var(--color-shark-700);
   --ring: var(--color-shark-400);
   --brand: var(--color-sky-400);
+  /* Amounts in text must reach 4.5:1 on cards. Charts read the 500 shades. */
+  --color-green-600: var(--color-green-500);
+  --color-red-600: var(--color-red-400);
 }
 
 @layer base {
