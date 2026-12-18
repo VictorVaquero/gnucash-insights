@@ -16,46 +16,24 @@ import {
   registerMatcher,
   registerTotals,
   sideTone,
-  type Tone,
   type RegisterAccount,
   type RegisterRow,
   type RegisterSplit,
 } from "@/common/register";
-import { formatCurrency } from "@/common/utils";
+import { formatCurrency, useIsNarrowViewport } from "@/common/utils";
 import { SearchFilters } from "@/components/SearchFilters";
 import { SegmentedControl } from "@/components/SegmentedControl";
 import { Card, CardContent } from "@/components/ui/card";
 import { useLocale } from "@/hooks/useLocale";
 import { cn } from "@/lib/utils";
+import { RegisterList } from "./-RegisterList";
+import { monthLabel, Reconciled, TONE, TYPE_DOT } from "./-registerShared";
 
 const inputCls =
   "h-8 rounded border border-border bg-background px-2 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-ring";
 const btnCls =
   "inline-flex h-8 items-center gap-1.5 rounded border border-border px-2.5 text-sm hover:bg-accent disabled:opacity-40 disabled:hover:bg-transparent";
 
-const TONE: Record<Tone, string> = {
-  good: "text-emerald-700 dark:text-emerald-400",
-  bad: "text-red-700 dark:text-red-400",
-  neutral: "text-foreground",
-};
-
-const TYPE_DOT: Record<string, string> = {
-  INCOME: "bg-emerald-500",
-  EXPENSE: "bg-red-500",
-  BANK: "bg-sky-500",
-  CASH: "bg-sky-500",
-  ASSET: "bg-sky-500",
-  STOCK: "bg-violet-500",
-  MUTUAL: "bg-violet-500",
-  LIABILITY: "bg-amber-500",
-  CREDIT: "bg-amber-500",
-  PAYABLE: "bg-amber-500",
-  RECEIVABLE: "bg-teal-500",
-  EQUITY: "bg-slate-400",
-};
-
-const monthLabel = (date: string, locale: string) =>
-  DateTime.fromISO(date).setLocale(locale).toFormat("LLLL yyyy");
 const dayLabel = (date: string, locale: string) =>
   DateTime.fromISO(date).setLocale(locale).toFormat("dd LLL yyyy");
 
@@ -122,20 +100,6 @@ const TransferLink = (props: {
     <>{props.label}</>
   );
 };
-
-const Reconciled = ({ flag }: { flag: string }) =>
-  flag === "n" || !flag ? null : (
-    <span
-      className={cn(
-        "inline-flex size-5 items-center justify-center rounded-full text-[11px] font-bold",
-        flag === "y"
-          ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300"
-          : "bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300",
-      )}
-    >
-      {flag === "y" ? "✓" : flag.toUpperCase()}
-    </span>
-  );
 
 export type ViewMode = "simple" | "detailed";
 
@@ -375,6 +339,7 @@ export const RegisterView = ({
 }: RegisterViewProps) => {
   const { t } = useTranslation();
   const { locale } = useLocale();
+  const isNarrowViewport = useIsNarrowViewport();
   const { mode, newestFirst, query, from, to, recon } = state;
   const expanded = useMemo(() => new Set(state.expanded), [state.expanded]);
 
@@ -625,74 +590,87 @@ export const RegisterView = ({
         </CardContent>
       </Card>
 
-      <div
-        ref={scroller}
-        className="max-h-[78vh] overflow-auto rounded-lg border border-border bg-card shadow-sm"
-      >
-        <table
-          className="w-full min-w-[68rem] table-fixed border-collapse text-[15px]"
-          data-testid="register-table"
+      {isNarrowViewport ? (
+        <RegisterList
+          rows={rows}
+          accountType={account?.accountType ?? ""}
+          accountMap={accountMap}
+          monthSubs={monthSubs}
+          locale={locale}
+          isOpen={showSplits}
+          onToggle={onToggle}
+          onOpenAccount={onOpenAccount}
+        />
+      ) : (
+        <div
+          ref={scroller}
+          className="max-h-[78vh] overflow-auto rounded-lg border border-border bg-card shadow-sm"
         >
-          <colgroup>
-            <col className="w-32" />
-            <col className="w-16" />
-            <col />
-            <col className="w-[20rem]" />
-            <col className="w-12" />
-            <col className="w-32" />
-            <col className="w-32" />
-            <col className="w-36" />
-          </colgroup>
-          <thead className="sticky top-0 z-10 bg-muted text-xs font-semibold uppercase tracking-wide text-foreground/70 shadow-[0_1px_0_var(--color-border)]">
-            <tr>
-              <th className="px-3 py-2.5 text-left">{t("register.date")}</th>
-              <th className="px-2 py-2.5 text-left">{t("register.num")}</th>
-              <th className="px-3 py-2.5 text-left">{t("register.description")}</th>
-              <th className="px-3 py-2.5 text-left">{t("register.transfer")}</th>
-              <th className="px-2 py-2.5 text-center">R</th>
-              <th className="px-3 py-2.5 text-right">{t(`register.cols.${leftKey}`)}</th>
-              <th className="px-3 py-2.5 text-right">{t(`register.cols.${rightKey}`)}</th>
-              <th className="px-3 py-2.5 text-right">{t("register.balance")}</th>
-            </tr>
-          </thead>
-          {rows.length === 0 && (
-            <tbody>
+          <table
+            className="w-full min-w-[68rem] table-fixed border-collapse text-[15px]"
+            data-testid="register-table"
+          >
+            <colgroup>
+              <col className="w-32" />
+              <col className="w-16" />
+              <col />
+              <col className="w-[20rem]" />
+              <col className="w-12" />
+              <col className="w-32" />
+              <col className="w-32" />
+              <col className="w-36" />
+            </colgroup>
+            <thead className="sticky top-0 z-10 bg-muted text-xs font-semibold uppercase tracking-wide text-foreground/70 shadow-[0_1px_0_var(--color-border)]">
               <tr>
-                <td colSpan={8} className="px-2 py-8 text-center text-muted-foreground">
-                  {t("register.empty")}
-                </td>
+                <th className="px-3 py-2.5 text-left">{t("register.date")}</th>
+                <th className="px-2 py-2.5 text-left">{t("register.num")}</th>
+                <th className="px-3 py-2.5 text-left">{t("register.description")}</th>
+                <th className="px-3 py-2.5 text-left">{t("register.transfer")}</th>
+                <th className="px-2 py-2.5 text-center">R</th>
+                <th className="px-3 py-2.5 text-right">{t(`register.cols.${leftKey}`)}</th>
+                <th className="px-3 py-2.5 text-right">{t(`register.cols.${rightKey}`)}</th>
+                <th className="px-3 py-2.5 text-right">{t("register.balance")}</th>
               </tr>
-            </tbody>
-          )}
-          {padTop > 0 && <Spacer height={padTop} />}
-          {items.map((item) => {
-            const i = item.index;
-            const r = rows[i];
-            const month = r.date.slice(0, 7);
-            const newMonth = i === 0 || rows[i - 1].date.slice(0, 7) !== month;
-            return (
-              <RegisterRowGroup
-                key={r.splitId}
-                index={i}
-                measure={virtualizer.measureElement}
-                r={r}
-                newMonth={newMonth}
-                sub={newMonth ? monthSubs.get(month) : undefined}
-                cursor={cursorId === r.splitId}
-                odd={i % 2 === 1}
-                mode={mode}
-                open={showSplits(r)}
-                accountType={account?.accountType ?? ""}
-                accountMap={accountMap}
-                locale={locale}
-                onToggle={onToggle}
-                onOpenAccount={onOpenAccount}
-              />
-            );
-          })}
-          {padBottom > 0 && <Spacer height={padBottom} />}
-        </table>
-      </div>
+            </thead>
+            {rows.length === 0 && (
+              <tbody>
+                <tr>
+                  <td colSpan={8} className="px-2 py-8 text-center text-muted-foreground">
+                    {t("register.empty")}
+                  </td>
+                </tr>
+              </tbody>
+            )}
+            {padTop > 0 && <Spacer height={padTop} />}
+            {items.map((item) => {
+              const i = item.index;
+              const r = rows[i];
+              const month = r.date.slice(0, 7);
+              const newMonth = i === 0 || rows[i - 1].date.slice(0, 7) !== month;
+              return (
+                <RegisterRowGroup
+                  key={r.splitId}
+                  index={i}
+                  measure={virtualizer.measureElement}
+                  r={r}
+                  newMonth={newMonth}
+                  sub={newMonth ? monthSubs.get(month) : undefined}
+                  cursor={cursorId === r.splitId}
+                  odd={i % 2 === 1}
+                  mode={mode}
+                  open={showSplits(r)}
+                  accountType={account?.accountType ?? ""}
+                  accountMap={accountMap}
+                  locale={locale}
+                  onToggle={onToggle}
+                  onOpenAccount={onOpenAccount}
+                />
+              );
+            })}
+            {padBottom > 0 && <Spacer height={padBottom} />}
+          </table>
+        </div>
+      )}
     </div>
   );
 };

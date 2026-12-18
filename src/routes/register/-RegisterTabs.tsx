@@ -161,7 +161,7 @@ export const RegisterTabs = ({ splits, accounts, tabs, active, onTabs, view, onV
         >
           <FontAwesomeIcon icon={faChevronRight} />
         </button>
-        <div className="relative">
+        <div className="relative hidden md:block">
           <button
             type="button"
             className={btn}
@@ -185,7 +185,7 @@ export const RegisterTabs = ({ splits, accounts, tabs, active, onTabs, view, onV
       </div>
 
       {tabs.length > 1 && (
-        <div role="tablist" className="flex gap-1 overflow-x-auto border-b border-border">
+        <div role="tablist" className="hidden md:flex gap-1 overflow-x-auto border-b border-border">
           {tabs.map((id) => (
             <div
               key={id}
