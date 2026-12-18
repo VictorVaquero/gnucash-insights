@@ -13,6 +13,7 @@ import {
 import { Fragment, useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { displayValue } from "@/common/aggregate";
 import { formatCurrency } from "@/common/utils.ts";
 import { Checkbox } from "@/components/Checkbox";
 import { useLocale } from "@/hooks/useLocale";
@@ -77,28 +78,21 @@ const buildColumns = (t: (key: string, opts?: Record<string, unknown>) => string
     cell: (info) => <span className="font-medium text-foreground">{info.getValue()}</span>,
     footer: (info) => info.column.id,
   }),
-  columnHelper.accessor("value", {
+  columnHelper.accessor(displayValue, {
+    id: "value",
     header: t("analysis.table.headers.value"),
-    cell: (info) => (
-      <ValueCell value={info.getValue()} accountType={info.row.original.accountType} />
-    ),
+    cell: (info) => <ValueCell value={info.getValue()} />,
     footer: (info) => info.column.id,
   }),
 ];
 
-// GnuCash splits carry debit/credit sign, not income/expense sign -- an EXPENSE split's raw
-// value is positive (a debit). Color by accountType rather than raw sign so expenses always
-// read red and income always reads green, regardless of which way the underlying value points.
-const ValueCell = ({ value, accountType }: { value: number; accountType: string }) => {
+const ValueCell = ({ value }: { value: number }) => {
   const { locale } = useLocale();
-  const isExpenseColor = accountType === "EXPENSE" || (accountType !== "INCOME" && value < 0);
   return (
     <span
       className={cn(
         "whitespace-nowrap text-base font-semibold tabular-nums",
-        isExpenseColor
-          ? "text-red-700 dark:text-red-400"
-          : "text-emerald-700 dark:text-emerald-400",
+        value < 0 ? "text-red-700 dark:text-red-400" : "text-emerald-700 dark:text-emerald-400",
       )}
     >
       {formatCurrency(value, locale)}

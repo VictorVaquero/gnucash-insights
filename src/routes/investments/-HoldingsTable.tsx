@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 
 import { getRandomColor } from "@/common/getColors";
-import { formatCurrency, formatNumber } from "@/common/utils.ts";
+import { formatCurrency, formatNumber, useIsNarrowViewport } from "@/common/utils.ts";
 import { useLocale } from "@/hooks/useLocale";
 import { cn } from "@/lib/utils";
 import { useInvestmentsPageContext } from "./-investmentsPageContext";
@@ -17,10 +17,64 @@ export const HoldingsTable = () => {
   const { locale } = useLocale();
   const { deflate, selectedHoldingId, selectHolding } = useInvestmentsPageContext();
   const { holdings, isLoading } = useHoldings();
+  const isNarrowViewport = useIsNarrowViewport();
   const closedLabel = `(${t("investments.table.closed")})`;
 
   if (!isLoading && holdings.length === 0) {
     return <p className="text-sm text-muted-foreground py-4">{t("investments.table.empty")}</p>;
+  }
+
+  const percent = (value: number | null) =>
+    value != null ? `${formatNumber(value, locale, { digits: 1 })}%` : "—";
+
+  // A six-column table hides the gain off-screen on a phone, so each holding is a row there.
+  if (isNarrowViewport) {
+    return (
+      <ul className="flex flex-col divide-y divide-border/60">
+        {holdings.map((h) => {
+          const annualized = deflate ? h.xirrReal : h.xirrNominal;
+          return (
+            <li key={h.accountId}>
+              <button
+                type="button"
+                aria-pressed={h.accountId === selectedHoldingId}
+                onClick={() => selectHolding(h.accountId)}
+                className={cn(
+                  "flex w-full items-start gap-2.5 py-3 text-left text-sm",
+                  h.accountId === selectedHoldingId && "bg-accent",
+                )}
+              >
+                <span
+                  aria-hidden
+                  className="mt-1.5 size-2.5 shrink-0 rounded-sm"
+                  style={{ backgroundColor: getRandomColor(h.accountId) }}
+                />
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="font-medium">{h.name}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {formatNumber(h.quantity, locale, { digits: 4 })} ×{" "}
+                    {h.price != null ? formatCurrency(h.price, locale, { digits: 2 }) : "—"}
+                    {h.isClosed ? ` ${closedLabel}` : ""}
+                  </span>
+                </span>
+                <span className="flex flex-col items-end tabular-nums">
+                  <span className="font-medium">
+                    {formatCurrency(h.marketValue, locale, { compact: true })}
+                  </span>
+                  <span className={cn("text-xs", gainColor(h.gainPct))}>
+                    {t("investments.table.gain")} {percent(h.gainPct)}
+                  </span>
+                  <span className={cn("text-xs", gainColor(annualized))}>
+                    {t("investments.table.annualized")}{" "}
+                    {percent(annualized != null ? annualized * 100 : null)}
+                  </span>
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    );
   }
 
   return (

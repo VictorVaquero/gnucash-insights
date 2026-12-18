@@ -2,6 +2,7 @@ import type { OnChangeFn, RowSelectionState } from "@tanstack/react-table";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { displayValue } from "@/common/aggregate";
 import { formatCurrency } from "@/common/utils.ts";
 import { Checkbox } from "@/components/Checkbox";
 import { useLocale } from "@/hooks/useLocale";
@@ -65,12 +66,10 @@ const TransactCard = ({
             <span
               className={cn(
                 "text-sm font-medium tabular-nums whitespace-nowrap",
-                row.accountType === "EXPENSE" || (row.accountType !== "INCOME" && row.value < 0)
-                  ? "text-red-600"
-                  : "text-green-600",
+                displayValue(row) < 0 ? "text-red-600" : "text-green-600",
               )}
             >
-              {formatCurrency(row.value, locale)}
+              {formatCurrency(displayValue(row), locale)}
             </span>
           </div>
           <span className="inline-block mt-2 px-2 py-0.5 rounded-full text-xs bg-muted text-muted-foreground">

@@ -9,6 +9,11 @@ export function netTransactionValue(row: { accountType: string; value: number })
   return row.accountType === "EXPENSE" || row.accountType === "INCOME" ? -row.value : 0;
 }
 
+/** The amount a person expects to read: income positive, spending negative, other legs as stored. */
+export function displayValue(row: { accountType: string; value: number }): number {
+  return row.accountType === "EXPENSE" || row.accountType === "INCOME" ? -row.value : row.value;
+}
+
 export function sum<T>(data: T[], f: (d: T) => number): number {
   let total = 0;
   for (const d of data) total += f(d);

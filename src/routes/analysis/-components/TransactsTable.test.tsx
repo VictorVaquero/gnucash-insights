@@ -29,7 +29,7 @@ const data: FullTransaction[] = Array.from({ length: ROW_COUNT }, (_, i) => ({
   splitId: `split-${i}`,
   description: `Row ${i}`,
   slNotes: null,
-  value: -10 - i,
+  value: 10 + i, // an expense is a debit, shown as money out
 }));
 
 describe("TransactTable", () => {

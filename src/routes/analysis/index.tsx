@@ -102,7 +102,7 @@ const Analysis = () => {
       ? appliedFilters.range.from.startOf("day").toMillis()
       : -Infinity;
     const to = appliedFilters.range ? appliedFilters.range.to.endOf("day").toMillis() : Infinity;
-    return (transactions ?? []).filter((row) => {
+    const matching = (transactions ?? []).filter((row) => {
       if (appliedFilters.type !== "all" && row.accountType !== appliedFilters.type) return false;
       if (appliedFilters.range) {
         const at = row.datePosted.toMillis();
@@ -124,6 +124,8 @@ const Analysis = () => {
         return false;
       return true;
     });
+    // Newest first, as a bank statement reads.
+    return matching.sort((a, b) => b.ymdPosted.localeCompare(a.ymdPosted));
   }, [transactions, appliedFilters]);
 
   // Reset the checkbox selection back to "everything" whenever the filters actually change --
