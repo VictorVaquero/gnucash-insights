@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { ChartTooltip } from "@/components/charts/ChartTooltip";
 import { TooltipTable } from "@/components/charts/TooltipTable";
 
 interface Entry {
@@ -24,23 +25,31 @@ export const SimpleTooltip = (props: {
   total?: boolean;
 }) => {
   const { active, label, payload, format, keepZero, total, sorted = true } = props;
-  if (!active || !payload?.length) return null;
-  const shown = payload.filter((p) => keepZero || Number(p.value) !== 0);
-  const entries = sorted
-    ? [...shown].sort((a, b) => Number(b.value ?? 0) - Number(a.value ?? 0))
-    : shown;
-  if (entries.length === 0) return null;
-  const sum = entries.reduce((acc, p) => acc + Number(p.value ?? 0), 0);
+
+  const body = (points: readonly Entry[], title: ReactNode) => {
+    const shown = points.filter((p) => keepZero || Number(p.value) !== 0);
+    const entries = sorted
+      ? [...shown].sort((a, b) => Number(b.value ?? 0) - Number(a.value ?? 0))
+      : shown;
+    if (entries.length === 0) return null;
+    const sum = entries.reduce((acc, p) => acc + Number(p.value ?? 0), 0);
+    return (
+      <TooltipTable
+        title={title}
+        rows={entries.map((p) => ({
+          key: String(p.name),
+          name: p.name,
+          value: format(Number(p.value ?? 0)),
+          color: p.color,
+        }))}
+        total={total && entries.length > 1 ? format(sum) : undefined}
+      />
+    );
+  };
+
   return (
-    <TooltipTable
-      title={label}
-      rows={entries.map((p) => ({
-        key: String(p.name),
-        name: p.name,
-        value: format(Number(p.value ?? 0)),
-        color: p.color,
-      }))}
-      total={total && entries.length > 1 ? format(sum) : undefined}
-    />
+    <ChartTooltip active={active} payload={payload ?? []} label={label}>
+      {(point) => body(point.payload, point.label)}
+    </ChartTooltip>
   );
 };

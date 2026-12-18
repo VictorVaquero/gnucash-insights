@@ -1,7 +1,9 @@
-import { useId, useState, type ReactNode } from "react";
+import { use, useId, useRef, useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 
 import { useIsNarrowViewport } from "@/common/utils";
+import { AccordionContext } from "@/components/charts/accordionContext";
 import { useExpandableRegion } from "@/components/charts/ExpandableRegion";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -34,13 +36,26 @@ export const ChartCard = (props: {
   expandedClassName?: string;
   /** On phones, start as a closed title bar; the content is not mounted until opened. */
   collapsedOnPhone?: boolean;
+  /** The one collapsible chart that starts open. */
+  defaultOpenOnPhone?: boolean;
   children: ReactNode;
 }) => {
   const { t } = useTranslation();
   const id = useId();
   const region = useExpandableRegion();
   const isNarrowViewport = useIsNarrowViewport();
-  const [open, setOpen] = useState(false);
+  const accordion = use(AccordionContext);
+  const [ownOpen, setOwnOpen] = useState(!!props.defaultOpenOnPhone);
+  const open = accordion?.openId === undefined ? ownOpen : accordion.openId === id;
+  const rootRef = useRef<HTMLDivElement>(null);
+  const toggleOpen = () => {
+    if (!accordion) return setOwnOpen((v) => !v);
+    // Closing a chart above moves this one: keep its title under the finger.
+    const before = rootRef.current?.getBoundingClientRect().top ?? 0;
+    flushSync(() => accordion.setOpenId(open ? null : id));
+    const moved = (rootRef.current?.getBoundingClientRect().top ?? 0) - before;
+    if (moved) window.scrollBy(0, moved);
+  };
   const collapsible = !!props.collapsedOnPhone && isNarrowViewport;
   const showContent = !collapsible || open;
   const isExpanded = region?.expandedId === id;
@@ -54,6 +69,7 @@ export const ChartCard = (props: {
 
   return (
     <div
+      ref={rootRef}
       className={cn(
         "md:h-full md:min-h-0 min-w-0",
         props.className,
@@ -68,7 +84,7 @@ export const ChartCard = (props: {
               <button
                 type="button"
                 aria-expanded={open}
-                onClick={() => setOpen((v) => !v)}
+                onClick={toggleOpen}
                 className="-my-2 flex w-full items-center justify-between gap-3 py-2 text-left"
               >
                 {props.title}
@@ -111,7 +127,7 @@ export const ChartCard = (props: {
           </div>
         </CardHeader>
         {showContent && (
-          <CardContent className="flex-1 min-h-64 min-w-0 md:min-h-0 overflow-hidden">
+          <CardContent className="flex-1 min-h-72 min-w-0 md:min-h-0 overflow-hidden">
             {props.children}
           </CardContent>
         )}

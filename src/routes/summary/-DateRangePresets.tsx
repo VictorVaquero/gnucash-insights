@@ -2,6 +2,7 @@ import { DateTime } from "luxon";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { useIsNarrowViewport } from "@/common/utils";
 import { DateRangeSlider } from "@/components/DateSlider";
 import { useLocale } from "@/hooks/useLocale";
 import { cn } from "@/lib/utils";
@@ -56,8 +57,11 @@ export const DateRangePresets = (props: {
   dateRange: DateRange;
   onChange: (range: DateRange) => void;
   className?: string;
+  /** Just the preset chips, where the slider is already on show elsewhere. */
+  chipsOnly?: boolean;
 }) => {
-  const { domainFrom, domainTo, dateRange, onChange, className } = props;
+  const { domainFrom, domainTo, dateRange, onChange, className, chipsOnly } = props;
+  const isNarrow = useIsNarrowViewport();
   const { locale } = useLocale();
   const { t } = useTranslation();
   const [customOpen, setCustomOpen] = useState(false);
@@ -105,15 +109,26 @@ export const DateRangePresets = (props: {
           }
         />
       ))}
-      {/* On phones the panel spans the whole row, so it cannot stick out of the screen. */}
-      <div className="md:relative" ref={panelRef}>
+      {/* Phones get the slider in the open; a popover is fiddly with a finger. */}
+      {isNarrow && !chipsOnly && (
+        <div className="order-first w-full px-2">
+          <DateRangeSlider
+            min={domainFrom.toString()}
+            max={domainTo.toString()}
+            value={dateRange}
+            onChange={onChange}
+            commitOnRelease
+          />
+        </div>
+      )}
+      <div className={cn("relative", (isNarrow || chipsOnly) && "hidden")} ref={panelRef}>
         <button type="button" onClick={toggleCustomOpen} className={chipClass(!activePreset)}>
           {!activePreset
             ? `${dateRange.from.setLocale(locale).toFormat("MMM yyyy")} – ${dateRange.to.setLocale(locale).toFormat("MMM yyyy")}`
             : t("summary.dateRange.custom")}
         </button>
         {customOpen && (
-          <div className="absolute z-10 top-[calc(100%+6px)] inset-x-0 md:left-auto md:w-72 bg-popover border border-border rounded-lg shadow-lg p-3">
+          <div className="absolute z-10 top-[calc(100%+6px)] right-0 w-72 bg-popover border border-border rounded-lg shadow-lg p-3">
             <DateRangeSlider
               min={domainFrom.toString()}
               max={domainTo.toString()}

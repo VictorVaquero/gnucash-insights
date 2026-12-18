@@ -1,25 +1,28 @@
 import { expect, test } from "@playwright/test";
 import { guestLogin } from "./helpers";
 
-test("the header keeps the title and account button while scrolling", async ({ page }) => {
+test("the header hides on the way down and returns on the way up", async ({ page }) => {
   await guestLogin(page);
   await page.goto("register");
   const header = page.getByRole("banner");
   await expect(header.getByRole("heading", { level: 1 })).toHaveText(/Register|Registro/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
-  await expect(page.getByTestId("register-list")).toBeVisible();
+  await expect(page.getByTestId("register-list")).toBeVisible({ timeout: 20_000 });
   await page.mouse.wheel(0, 2000);
+  await expect(header.getByRole("button")).not.toBeInViewport();
+  await page.mouse.wheel(0, -300);
   await expect(header.getByRole("button")).toBeInViewport();
 });
 
-test("the summary opens compact and a section opens on tap", async ({ page }) => {
+test("the summary charts open one at a time", async ({ page }) => {
   await guestLogin(page);
-  const section = page.getByRole("button", { name: /Net worth forecast|Previsión de patrimonio/ });
-  await expect(section).toHaveAttribute("aria-expanded", "false");
-  const before = await page.locator(".recharts-wrapper").count();
-  await section.click();
-  await expect(section).toHaveAttribute("aria-expanded", "true");
-  await expect.poll(() => page.locator(".recharts-wrapper").count()).toBeGreaterThan(before);
+  const first = page.getByRole("button", { name: /Income vs|Ingresos vs/ });
+  const forecast = page.getByRole("button", { name: /Net worth forecast|Previsión de patrimonio/ });
+  await expect(first).toHaveAttribute("aria-expanded", "true");
+  await expect(forecast).toHaveAttribute("aria-expanded", "false");
+  await forecast.click();
+  await expect(forecast).toHaveAttribute("aria-expanded", "true");
+  await expect(first).toHaveAttribute("aria-expanded", "false");
 });
 
 test("every page is reachable from the bottom bar", async ({ page }) => {

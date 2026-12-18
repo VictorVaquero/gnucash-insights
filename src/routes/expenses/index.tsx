@@ -236,27 +236,32 @@ const Expenses = () => {
       )}
 
       <Card>
-        <CardHeader className="flex-col items-stretch gap-2 sm:flex-row sm:items-center">
+        <CardHeader>
           <CardTitle>{t("expenses.sections.allYears")}</CardTitle>
-          <div className="flex items-center gap-3 text-xs text-muted-foreground self-end">
-            <span className="w-16 sm:w-20 text-right">{t("expenses.headers.total")}</span>
-            <div className="flex gap-1">
-              {yearRange.map((year) => (
-                <span key={year} className="w-14 sm:w-16 text-center">
-                  {year}
-                </span>
-              ))}
-            </div>
-          </div>
         </CardHeader>
         {isNarrow && fullYearRange.length > MOBILE_YEAR_WINDOW && (
-          <p className="px-4 text-xs text-muted-foreground">
+          <p className="text-xs text-muted-foreground md:px-4">
             {t("expenses.mobileYearWindow", { count: MOBILE_YEAR_WINDOW })}
           </p>
         )}
         <CardContent>
           <ScrollRegion label={t("expenses.sections.allYears")}>
-            <TreeList data={hierarchyList} className={cn("text-foreground w-full min-w-fit")} />
+            {/* The column titles sit in the same box as the rows, so they scroll together. */}
+            <div className="min-w-fit">
+              <div className="flex items-center justify-end gap-3 sm:gap-4 pb-1 text-xs text-muted-foreground">
+                <span className="w-16 sm:w-20 text-right shrink-0">
+                  {t("expenses.headers.total")}
+                </span>
+                <div className="flex gap-1 shrink-0">
+                  {yearRange.map((year) => (
+                    <span key={year} className="w-14 sm:w-16 text-center">
+                      {year}
+                    </span>
+                  ))}
+                </div>
+              </div>
+              <TreeList data={hierarchyList} className={cn("text-foreground w-full min-w-fit")} />
+            </div>
           </ScrollRegion>
         </CardContent>
       </Card>

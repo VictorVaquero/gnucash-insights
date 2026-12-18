@@ -124,7 +124,7 @@ const DrawMonthlyIncomeExpensesPlot = ({ data }: { data: PlotData[] }) => {
   );
 
   return (
-    <div ref={containerRef} className="relative w-full h-64 md:h-full touch-none">
+    <div ref={containerRef} className="relative w-full h-full touch-none">
       {latest && (
         <ChartKeyValue
           label={t("summary.plots.netWithDate", { date: latest.dateLabel })}
@@ -237,7 +237,7 @@ export const IncomeExpensesPlot = () => {
           aria-pressed={showTaxes}
           onClick={() => setShowTaxes((v) => !v)}
           title={t("summary.plots.taxesToggleHint")}
-          className="text-xs rounded border border-border px-2 py-0.5 text-muted-foreground hover:bg-accent"
+          className="text-xs rounded max-md:bg-secondary md:border md:border-border px-2 py-0.5 text-muted-foreground hover:bg-accent"
         >
           {showTaxes ? t("summary.plots.withTaxes") : t("summary.plots.withoutTaxes")}
         </button>

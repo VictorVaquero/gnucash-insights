@@ -644,6 +644,7 @@
     "loading": "Cargando cuentas…"
   },
   "filterSheet": {
+    "more": "Más filtros",
     "title": "Filtros",
     "buttonCount": "Filtros ({{count}})",
     "done": "Listo"

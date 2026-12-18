@@ -130,3 +130,11 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Tapping a chart focuses it, and Recharts' focus ring reads as a stray border. */
+@media (pointer: coarse) {
+  .recharts-wrapper,
+  .recharts-wrapper * {
+    outline: none;
+  }
+}

@@ -43,7 +43,7 @@ describe("ChartTooltip", () => {
     expect(screen.queryByRole("button", { name: "Dismiss" })).not.toBeInTheDocument();
 
     rerender(
-      <ChartTooltip active={false} payload={[]} label={undefined}>
+      <ChartTooltip active={false} payload={[] as typeof payload} label={undefined}>
         {({ payload }) => <span>{payload[0].value}</span>}
       </ChartTooltip>,
     );
@@ -58,7 +58,7 @@ describe("ChartTooltip", () => {
     expect(screen.getByText("March")).toBeInTheDocument();
 
     rerender(
-      <ChartTooltip active={false} payload={[]} label={undefined}>
+      <ChartTooltip active={false} payload={[] as typeof payload} label={undefined}>
         {({ payload, label }) => (
           <div>
             <span>{label}</span>
@@ -80,5 +80,30 @@ describe("ChartTooltip", () => {
 
     expect(screen.getByText("March")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Dismiss" })).toBeInTheDocument();
+  });
+
+  it("keeps one tooltip at a time and closes it on a touch elsewhere", async () => {
+    mockMatchMedia(["(pointer: coarse)", "(max-width: 767px)"]);
+    const user = userEvent.setup();
+    const tooltip = (label: string) => (
+      <div>
+        <ChartTooltip active payload={payload} label={label}>
+          {(point) => <span>{point.label}</span>}
+        </ChartTooltip>
+      </div>
+    );
+    render(
+      <>
+        {tooltip("March")}
+        {tooltip("April")}
+        <p>outside</p>
+      </>,
+    );
+
+    expect(screen.queryByText("March")).not.toBeInTheDocument();
+    expect(screen.getByText("April")).toBeInTheDocument();
+
+    await user.click(screen.getByText("outside"));
+    expect(screen.queryByText("April")).not.toBeInTheDocument();
   });
 });

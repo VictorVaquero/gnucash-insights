@@ -59,7 +59,7 @@ export const InsightsStrip = () => {
             </>
           );
           return (
-            <li key={i.id} className="rounded-lg border border-border">
+            <li key={i.id} className="rounded-lg max-md:bg-secondary md:border md:border-border">
               {i.to ? (
                 <Link to={i.to} className="flex gap-2 p-3 hover:bg-muted/40 rounded-lg">
                   {body}

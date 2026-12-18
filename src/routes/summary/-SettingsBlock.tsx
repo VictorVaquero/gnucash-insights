@@ -1,9 +1,8 @@
-import type { DateTime } from "luxon";
 import { useTranslation } from "react-i18next";
 
 import { useIsNarrowViewport } from "@/common/utils";
-import { CollapsibleSection } from "@/components/CollapsibleSection";
-import { useLocale } from "@/hooks/useLocale";
+import { DateRangeSlider } from "@/components/DateSlider";
+import { FilterSheet } from "@/components/FilterSheet";
 import { PeriodicityTabs } from "@/components/PeriodicityTabs";
 import { Card, CardContent } from "@/components/ui/card";
 import { MultiSelectTree } from "@/components/features/AccountsDropdown";
@@ -35,43 +34,53 @@ export const SettingsBlock = () => {
 
   const options = accounts ?? [];
   const isNarrowViewport = useIsNarrowViewport();
-  const { locale } = useLocale();
   const { t } = useTranslation();
 
-  const controls = (
-    <>
-      <div className="flex flex-row flex-wrap items-center gap-2">
-        <PeriodicityTabs activeMode={chartMode} onChange={setChartMode} />
-        <MultiSelectTree options={options} />
-        <DeflateToggle />
-      </div>
-      {from && to && (
-        <DateRangePresets
-          domainFrom={from}
-          domainTo={to}
-          dateRange={dateRange}
-          onChange={setDateRange}
-        />
-      )}
-    </>
+  const toolbar = (
+    <div className="flex flex-row flex-wrap items-center gap-2">
+      <PeriodicityTabs activeMode={chartMode} onChange={setChartMode} />
+      <MultiSelectTree options={options} />
+      <DeflateToggle />
+    </div>
+  );
+  const presets = from && to && (
+    <DateRangePresets
+      domainFrom={from}
+      domainTo={to}
+      dateRange={dateRange}
+      onChange={setDateRange}
+      chipsOnly={isNarrowViewport}
+    />
   );
 
+  // Phones: the slider is all that shows; everything else waits behind "More filters".
   if (isNarrowViewport) {
-    const month = (d: DateTime) => d.setLocale(locale).toFormat("LLL yyyy");
     return (
-      <CollapsibleSection
-        title={`${t("summary.sections.settings")} · ${month(dateRange.from)} – ${month(dateRange.to)}`}
-        defaultOpen={false}
-      >
-        {controls}
-      </CollapsibleSection>
+      <section aria-label={t("summary.sections.settings")} className="flex flex-col gap-1 px-1">
+        {from && to && (
+          <DateRangeSlider
+            min={from.toString()}
+            max={to.toString()}
+            value={dateRange}
+            onChange={setDateRange}
+            commitOnRelease
+          />
+        )}
+        <div className="self-end">
+          <FilterSheet count={0} label={t("filterSheet.more")}>
+            {presets}
+            {toolbar}
+          </FilterSheet>
+        </div>
+      </section>
     );
   }
 
   return (
     <Card>
       <CardContent className="flex flex-row flex-wrap items-center justify-between gap-3 py-3">
-        {controls}
+        {toolbar}
+        {presets}
       </CardContent>
     </Card>
   );

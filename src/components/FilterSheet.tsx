@@ -49,7 +49,16 @@ const Sheet = ({ onClose, children }: { onClose: () => void; children: ReactNode
 };
 
 /** On phones the filters live in a bottom sheet; the button says how many are active. */
-export const FilterSheet = ({ count, children }: { count: number; children: ReactNode }) => {
+export const FilterSheet = ({
+  count,
+  label,
+  children,
+}: {
+  count: number;
+  /** Button text, when "Filters" is not the right word. */
+  label?: string;
+  children: ReactNode;
+}) => {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
 
@@ -62,7 +71,7 @@ export const FilterSheet = ({ count, children }: { count: number; children: Reac
         className="inline-flex h-9 items-center gap-2 rounded-md border border-border bg-background px-3 text-sm font-medium"
       >
         <FontAwesomeIcon icon={faSliders} />
-        {count ? t("filterSheet.buttonCount", { count }) : t("filterSheet.title")}
+        {label ?? (count ? t("filterSheet.buttonCount", { count }) : t("filterSheet.title"))}
       </button>
       {open && <Sheet onClose={() => setOpen(false)}>{children}</Sheet>}
     </>
