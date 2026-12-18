@@ -84,6 +84,30 @@ export const accountsOptions = <TDB extends AnyDB, TData = AccountsData>(args: {
   });
 };
 
+/**
+ * Accounts marked "Hidden" in GnuCash, which here means closed. The column is read on its own, not
+ * through the schema, so a database loaded before the processor exported it just has none.
+ */
+export const getHiddenAccountIds = async <TDB extends AnyDB>(db: TDB, bookId: string) => {
+  try {
+    const rows = await db
+      .select({ id: accountsTable.id })
+      .from(accountsTable)
+      .where(and(eq(accountsTable.bookId, bookId), sql`${accountsTable}.hidden = 1`))
+      .all();
+    return rows.map((r) => r.id);
+  } catch {
+    return [];
+  }
+};
+
+export const hiddenAccountsOptions = (db: AppDatabase | undefined, bookId: string | undefined) =>
+  queryOptions({
+    queryKey: ["hiddenAccounts", bookId] as const,
+    queryFn: !db || !bookId ? skipToken : async () => await getHiddenAccountIds(db, bookId),
+    enabled: !!db && !!bookId,
+  });
+
 export const getAccountsClosureQuery = <TDB extends AnyDB>(
   db: TDB,
   accountNames?: string[],

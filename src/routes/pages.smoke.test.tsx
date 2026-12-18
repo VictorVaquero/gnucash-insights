@@ -100,7 +100,14 @@ describe("page smoke", () => {
       { ...base, splitId: "s2", accountId: "b", value: -50, quantity: -50 },
     ];
     const { container, findByText, getByRole } = render(
-      <RegisterTabs splits={splits} accounts={accounts} tabs={["b"]} active="b" onTabs={vi.fn()} />,
+      <RegisterTabs
+        splits={splits}
+        accounts={accounts}
+        hiddenIds={[]}
+        tabs={["b"]}
+        active="b"
+        onTabs={vi.fn()}
+      />,
     );
     await expectNoCrash(container);
     expect(await findByText("Market")).toBeTruthy();

@@ -3,7 +3,12 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { accountPath, type RegisterAccount, type RegisterSplit } from "@/common/register";
+import {
+  closedAccounts,
+  accountPath,
+  type RegisterAccount,
+  type RegisterSplit,
+} from "@/common/register";
 import { cn } from "@/lib/utils";
 import { AccountPicker, type AccountOption } from "./-AccountPicker";
 import { initialRegisterState, RegisterView, type RegisterViewState } from "./-RegisterView";
@@ -14,6 +19,7 @@ const btn =
 interface Props {
   splits: RegisterSplit[];
   accounts: RegisterAccount[];
+  hiddenIds: string[];
   /** Open tabs, in order, and which one is showing. */
   tabs: string[];
   active: string;
@@ -47,7 +53,16 @@ export const decodeView = (view?: string): Partial<RegisterViewState> => {
 const shortName = (path: string) => path.split(":").slice(-2).join(":");
 
 /** Several account registers side by side as tabs, with a searchable account picker. */
-export const RegisterTabs = ({ splits, accounts, tabs, active, onTabs, view, onView }: Props) => {
+export const RegisterTabs = ({
+  splits,
+  accounts,
+  hiddenIds,
+  tabs,
+  active,
+  onTabs,
+  view,
+  onView,
+}: Props) => {
   const { t } = useTranslation();
   const [states, setStates] = useState<Record<string, RegisterViewState>>({});
   const [picker, setPicker] = useState<null | "replace" | "new">(null);
@@ -57,6 +72,7 @@ export const RegisterTabs = ({ splits, accounts, tabs, active, onTabs, view, onV
   const options: AccountOption[] = useMemo(() => {
     const counts = new Map<string, number>();
     for (const s of splits) counts.set(s.accountId, (counts.get(s.accountId) ?? 0) + 1);
+    const closed = closedAccounts(hiddenIds, accountMap);
     return accounts
       .filter((a) => a.accountType !== "ROOT" && (counts.get(a.id) ?? 0) > 0)
       .map((a) => ({
@@ -64,9 +80,10 @@ export const RegisterTabs = ({ splits, accounts, tabs, active, onTabs, view, onV
         type: a.accountType,
         path: accountPath(a.id, accountMap),
         count: counts.get(a.id) ?? 0,
+        closed: closed.has(a.id),
       }))
-      .sort((a, b) => a.path.localeCompare(b.path));
-  }, [accounts, splits, accountMap]);
+      .sort((a, b) => Number(a.closed) - Number(b.closed) || a.path.localeCompare(b.path));
+  }, [accounts, hiddenIds, splits, accountMap]);
   const index = options.findIndex((o) => o.id === active);
   const pathOf = (id: string) => options.find((o) => o.id === id)?.path ?? id;
 

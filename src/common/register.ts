@@ -113,6 +113,30 @@ export const accountPath = (id: string, accounts: Map<string, RegisterAccount>):
   return names.join(":");
 };
 
+/** The hidden accounts plus everything below them, as GnuCash treats its "Hidden" checkbox. */
+export const closedAccounts = (
+  hiddenIds: string[],
+  accounts: Map<string, RegisterAccount>,
+): Set<string> => {
+  const hidden = new Set(hiddenIds);
+  const closed = new Set<string>();
+  for (const id of accounts.keys()) {
+    const seen = new Set<string>();
+    for (
+      let a = accounts.get(id);
+      a && !seen.has(a.id);
+      a = a.parent ? accounts.get(a.parent) : undefined
+    ) {
+      seen.add(a.id);
+      if (hidden.has(a.id)) {
+        closed.add(id);
+        break;
+      }
+    }
+  }
+  return closed;
+};
+
 /**
  * The register of one account: its splits oldest first (ties keep a stable order) with the running
  * balance, the other accounts involved and, for the detailed view, every split of each transaction.

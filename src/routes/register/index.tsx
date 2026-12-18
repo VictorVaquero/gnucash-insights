@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 
 import { BarLoader } from "@/components/ui/BarLoader";
 import { useAuth } from "@/contexts/useAuthContext";
-import { accountsOptions } from "@/db/queries/global";
+import { accountsOptions, hiddenAccountsOptions } from "@/db/queries/global";
 import { registerSplitsOptions } from "@/db/queries/register";
 import { getConfig } from "@/db/utils";
 import { useBook, useDB } from "@/hooks/useDB";
@@ -29,7 +29,9 @@ const Register = () => {
   const { data: splits } = useQuery(registerSplitsOptions(db, bookId));
   const { data: accounts } = useQuery(accountsOptions({ db, bookId }));
 
-  if (!splits || !accounts)
+  const { data: hiddenIds } = useQuery(hiddenAccountsOptions(db, bookId));
+
+  if (!splits || !accounts || !hiddenIds)
     return (
       <div className="w-full h-full flex flex-row items-center justify-center">
         <BarLoader />
@@ -41,7 +43,7 @@ const Register = () => {
   const known = new Set(accounts.map((a) => a.id));
   const fallback = withSplits.has(dbconf.checking)
     ? dbconf.checking
-    : (accounts.find((a) => withSplits.has(a.id))?.id ?? "");
+    : (accounts.find((a) => withSplits.has(a.id) && !hiddenIds.includes(a.id))?.id ?? "");
   const requested = (tabsParam ?? "").split(",").filter((id) => known.has(id));
   const active = account && known.has(account) ? account : (requested[0] ?? fallback);
   const tabs = requested.includes(active) ? requested : [...requested, active];
@@ -52,6 +54,7 @@ const Register = () => {
       <RegisterTabs
         splits={splits}
         accounts={accounts}
+        hiddenIds={hiddenIds}
         tabs={tabs}
         active={active}
         view={view}

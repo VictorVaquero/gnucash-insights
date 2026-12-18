@@ -620,6 +620,7 @@
     "searchAccount": "Search accounts…",
     "noAccounts": "No matching accounts",
     "recent": "Recent",
+    "closedAccounts": "Closed accounts",
     "allAccounts": "All accounts",
     "newTab": "New tab",
     "closeTab": "Close tab {{name}}",
@@ -627,6 +628,7 @@
     "opening": "Opening balance"
   },
   "palette": {
+    "closed": "closed",
     "title": "Command palette",
     "placeholder": "Go to a page or account (Ctrl+K)…",
     "page": "Page",

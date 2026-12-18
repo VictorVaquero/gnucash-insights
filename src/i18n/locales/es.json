@@ -620,6 +620,7 @@
     "searchAccount": "Buscar cuentas…",
     "noAccounts": "Ninguna cuenta coincide",
     "recent": "Recientes",
+    "closedAccounts": "Cuentas cerradas",
     "allAccounts": "Todas las cuentas",
     "newTab": "Nueva pestaña",
     "closeTab": "Cerrar pestaña {{name}}",
@@ -627,6 +628,7 @@
     "opening": "Saldo inicial"
   },
   "palette": {
+    "closed": "cerrada",
     "title": "Paleta de comandos",
     "placeholder": "Ir a una página o cuenta (Ctrl+K)…",
     "page": "Página",

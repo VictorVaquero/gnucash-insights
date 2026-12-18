@@ -3,8 +3,8 @@ import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { accountPath } from "@/common/register";
-import { accountsOptions } from "@/db/queries/global";
+import { accountPath, closedAccounts } from "@/common/register";
+import { accountsOptions, hiddenAccountsOptions } from "@/db/queries/global";
 import { useBook, useDB } from "@/hooks/useDB";
 import { cn } from "@/lib/utils";
 
@@ -32,6 +32,7 @@ export const CommandPalette = () => {
   const { db } = useDB();
   const { bookId } = useBook();
   const { data: accounts } = useQuery(accountsOptions({ db, bookId }));
+  const { data: hiddenIds } = useQuery(hiddenAccountsOptions(db, bookId));
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [cursor, setCursor] = useState(0);
@@ -61,16 +62,18 @@ export const CommandPalette = () => {
       hint: t("palette.page"),
       go: () => void navigate({ to }),
     }));
+    const closed = closedAccounts(hiddenIds ?? [], map);
     const accs = (accounts ?? [])
       .filter((a) => a.accountType !== "ROOT")
+      .sort((a, b) => Number(closed.has(a.id)) - Number(closed.has(b.id)))
       .map((a) => ({
         key: `acc:${a.id}`,
         label: accountPath(a.id, map),
-        hint: a.accountType,
+        hint: closed.has(a.id) ? `${a.accountType} · ${t("palette.closed")}` : a.accountType,
         go: () => void navigate({ to: "/register", search: { account: a.id } }),
       }));
     return [...pages, ...accs];
-  }, [accounts, navigate, t]);
+  }, [accounts, hiddenIds, navigate, t]);
 
   const shown = useMemo(() => {
     const words = query.toLowerCase().split(/\s+/).filter(Boolean);

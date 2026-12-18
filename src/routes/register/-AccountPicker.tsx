@@ -8,6 +8,8 @@ export interface AccountOption {
   type: string;
   path: string;
   count: number;
+  /** Hidden in GnuCash: still reachable, listed after the open accounts. */
+  closed?: boolean;
 }
 
 interface Props {
@@ -43,15 +45,23 @@ export const AccountPicker = ({ options, recent, onPick, onClose }: Props) => {
       const byId = new Map(options.map((o) => [o.id, o]));
       const top = recent.flatMap((id) => (byId.has(id) ? [byId.get(id) as AccountOption] : []));
       const rest = options.filter((o) => !recent.includes(o.id));
-      return { recent: top, rest };
+      return {
+        recent: top,
+        rest: rest.filter((o) => !o.closed),
+        closed: rest.filter((o) => o.closed),
+      };
     }
     const hits = options.filter((o) => {
       const hay = norm(`${o.path} ${o.type}`);
       return words.every((w) => hay.includes(w));
     });
-    return { recent: [] as AccountOption[], rest: hits };
+    return {
+      recent: [] as AccountOption[],
+      rest: hits.filter((o) => !o.closed),
+      closed: hits.filter((o) => o.closed),
+    };
   }, [query, options, recent]);
-  const flat = [...list.recent, ...list.rest];
+  const flat = [...list.recent, ...list.rest, ...list.closed];
   const active = Math.min(cursor, Math.max(0, flat.length - 1));
 
   useEffect(() => {
@@ -126,6 +136,12 @@ export const AccountPicker = ({ options, recent, onPick, onClose }: Props) => {
           </li>
         )}
         {list.rest.map((o, i) => row(o, list.recent.length + i))}
+        {list.closed.length > 0 && (
+          <li className="px-3 pb-0.5 pt-2 text-[10px] uppercase tracking-wide text-muted-foreground">
+            {t("register.closedAccounts")}
+          </li>
+        )}
+        {list.closed.map((o, i) => row(o, list.recent.length + list.rest.length + i))}
       </ul>
     </div>
   );
