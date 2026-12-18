@@ -151,7 +151,7 @@ export const RegisterTabs = ({
           <button
             type="button"
             aria-haspopup="listbox"
-            aria-label={t("register.account")}
+            aria-label={`${t("register.account")}: ${pathOf(active)}`}
             className="h-8 w-full truncate rounded border border-border bg-background px-2 text-left text-sm hover:bg-accent"
             onClick={() => setPicker(picker === "replace" ? null : "replace")}
           >

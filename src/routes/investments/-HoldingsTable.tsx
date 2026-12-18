@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 
+import { ScrollRegion } from "@/components/ScrollRegion";
 import { getRandomColor } from "@/common/getColors";
 import { formatCurrency, formatNumber, useIsNarrowViewport } from "@/common/utils.ts";
 import { useLocale } from "@/hooks/useLocale";
@@ -78,7 +79,7 @@ export const HoldingsTable = () => {
   }
 
   return (
-    <div className="overflow-x-auto">
+    <ScrollRegion label={t("investments.table.holding")}>
       <table className="w-full text-sm">
         <thead>
           <tr className="text-left text-xs text-muted-foreground border-b border-border">
@@ -150,6 +151,6 @@ export const HoldingsTable = () => {
           })}
         </tbody>
       </table>
-    </div>
+    </ScrollRegion>
   );
 };

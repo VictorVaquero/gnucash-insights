@@ -2,6 +2,7 @@ import { DateTime } from "luxon";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
+import { ScrollRegion } from "@/components/ScrollRegion";
 import { categoryMonthly, type CategoryTrend, type ExpenseTx } from "@/common/analytics";
 import { formatCurrency, intensityCellStyle } from "@/common/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -45,39 +46,43 @@ export const CategoryHeatmap = (props: {
       <CardHeader>
         <CardTitle>{t("expenses.heatmap.title")}</CardTitle>
       </CardHeader>
-      <CardContent className="overflow-x-auto">
-        <p className="mb-2 text-xs text-muted-foreground">{t("expenses.heatmap.subtitle")}</p>
-        <table className="w-full min-w-[34rem] border-separate border-spacing-1 text-[11px]">
-          <thead>
-            <tr>
-              <th className="w-28 text-left font-normal text-muted-foreground" />
-              {monthLabels.map((label, i) => (
-                <th key={props.months[i]} className="font-normal text-muted-foreground">
-                  {label}
+      <CardContent>
+        <ScrollRegion label={t("expenses.heatmap.title")}>
+          <p className="mb-2 text-xs text-muted-foreground">{t("expenses.heatmap.subtitle")}</p>
+          <table className="w-full min-w-[34rem] border-separate border-spacing-1 text-[11px]">
+            <thead>
+              <tr>
+                <th className="w-28">
+                  <span className="sr-only">{t("expenses.heatmap.category")}</span>
                 </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.id}>
-                <th scope="row" className="max-w-28 truncate pr-2 text-left text-xs font-medium">
-                  {row.name}
-                </th>
-                {row.values.map((v, i) => (
-                  <td
-                    key={props.months[i]}
-                    style={v > 0 ? intensityCellStyle(v, 0, row.max) : undefined}
-                    className="h-7 rounded-sm bg-muted/40 text-center font-semibold tabular-nums"
-                    title={`${row.name} · ${props.months[i]} · ${formatCurrency(v, locale, { digits: 0 })}`}
-                  >
-                    {v > 0 ? formatCurrency(v, locale, { digits: 0, compact: true }) : ""}
-                  </td>
+                {monthLabels.map((label, i) => (
+                  <th key={props.months[i]} className="font-normal text-muted-foreground">
+                    {label}
+                  </th>
                 ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={row.id}>
+                  <th scope="row" className="max-w-28 truncate pr-2 text-left text-xs font-medium">
+                    {row.name}
+                  </th>
+                  {row.values.map((v, i) => (
+                    <td
+                      key={props.months[i]}
+                      style={v > 0 ? intensityCellStyle(v, 0, row.max) : undefined}
+                      className="h-7 rounded-sm bg-muted/40 text-center font-semibold tabular-nums"
+                      title={`${row.name} · ${props.months[i]} · ${formatCurrency(v, locale, { digits: 0 })}`}
+                    >
+                      {v > 0 ? formatCurrency(v, locale, { digits: 0, compact: true }) : ""}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </ScrollRegion>
       </CardContent>
     </Card>
   );

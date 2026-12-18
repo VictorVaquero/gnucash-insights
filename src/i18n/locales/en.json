@@ -244,7 +244,8 @@
     },
     "heatmap": {
       "title": "Month by category",
-      "subtitle": "Last 12 months. Darker = more for that category; each row is shaded on its own scale."
+      "subtitle": "Last 12 months. Darker = more for that category; each row is shaded on its own scale.",
+      "category": "Category"
     },
     "payees": {
       "title": "Where it goes",

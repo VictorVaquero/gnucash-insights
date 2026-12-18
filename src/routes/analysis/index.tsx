@@ -251,18 +251,20 @@ const Analysis = () => {
             onChange={setChartPeriodicity}
             options={FINE_PERIODS}
           />
-          <label className="flex items-center gap-2 text-sm text-muted-foreground">
+          <label className="flex min-h-6 items-center gap-2 text-sm text-muted-foreground">
             <input
               type="checkbox"
+              className="size-4"
               checked={compare}
               onChange={(e) => setCompare(e.target.checked)}
             />
             {t("analysis.chart.compare")}
           </label>
           {canTrim && (
-            <label className="flex items-center gap-2 text-sm text-muted-foreground">
+            <label className="flex min-h-6 items-center gap-2 text-sm text-muted-foreground">
               <input
                 type="checkbox"
+                className="size-4"
                 checked={wholeHistory}
                 onChange={(e) => setWholeHistory(e.target.checked)}
               />

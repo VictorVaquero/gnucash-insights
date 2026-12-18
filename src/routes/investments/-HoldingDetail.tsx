@@ -2,6 +2,7 @@ import { faXmark } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useTranslation } from "react-i18next";
 
+import { ScrollRegion } from "@/components/ScrollRegion";
 import { getRandomColor } from "@/common/getColors";
 import { formatCurrency, formatNumber } from "@/common/utils.ts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -89,7 +90,7 @@ export const HoldingDetail = () => {
             <p className="text-xs font-medium text-muted-foreground mb-2">
               {t("investments.detail.lots")}
             </p>
-            <div className="overflow-x-auto">
+            <ScrollRegion label={t("investments.detail.lots")}>
               <table className="w-full text-sm">
                 <thead>
                   <tr className="text-left text-xs text-muted-foreground border-b border-border">
@@ -119,7 +120,7 @@ export const HoldingDetail = () => {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </ScrollRegion>
           </div>
         </div>
       </CardContent>

@@ -1,3 +1,4 @@
+import { ScrollRegion } from "@/components/ScrollRegion";
 import { BarLoader } from "@/components/ui/BarLoader";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, redirect } from "@tanstack/react-router";
@@ -253,8 +254,10 @@ const Expenses = () => {
             {t("expenses.mobileYearWindow", { count: MOBILE_YEAR_WINDOW })}
           </p>
         )}
-        <CardContent className="overflow-x-auto">
-          <TreeList data={hierarchyList} className={cn("text-foreground w-full min-w-fit")} />
+        <CardContent>
+          <ScrollRegion label={t("expenses.sections.allYears")}>
+            <TreeList data={hierarchyList} className={cn("text-foreground w-full min-w-fit")} />
+          </ScrollRegion>
         </CardContent>
       </Card>
     </div>

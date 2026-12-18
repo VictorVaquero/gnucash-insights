@@ -4,6 +4,7 @@ import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { getColor } from "./utils";
+import { ScrollRegion } from "@/components/ScrollRegion";
 import { formatCurrency, formatNumber } from "@/common/utils.ts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/contexts/useAuthContext";
@@ -250,35 +251,39 @@ export const TripExplorer = () => {
             </span>
           </CardTitle>
         </CardHeader>
-        <CardContent className="overflow-x-auto">
-          {visible.length === 0 ? (
-            <p className="text-sm text-muted-foreground py-4">{t("travel.explorer.empty")}</p>
-          ) : (
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-left text-xs text-muted-foreground border-b border-border">
-                  <th className="py-2 pr-4 font-medium">{t("travel.explorer.trip")}</th>
-                  <th className="py-2 pr-4 font-medium">{t("travel.explorer.start")}</th>
-                  <th className="py-2 pr-4 font-medium text-right">{t("travel.explorer.days")}</th>
-                  <th className="py-2 pr-4 font-medium text-right">
-                    {t("travel.explorer.perDay")}
-                  </th>
-                  <th className="py-2 font-medium text-right">{t("travel.explorer.total")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {visible.map((tr) => (
-                  <TripRow
-                    key={tr.key}
-                    trip={tr}
-                    selected={tr.key === selected?.key}
-                    onSelect={setSelectedKey}
-                    fmtDate={fmtDate}
-                  />
-                ))}
-              </tbody>
-            </table>
-          )}
+        <CardContent>
+          <ScrollRegion label={t("travel.explorer.title")}>
+            {visible.length === 0 ? (
+              <p className="text-sm text-muted-foreground py-4">{t("travel.explorer.empty")}</p>
+            ) : (
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-left text-xs text-muted-foreground border-b border-border">
+                    <th className="py-2 pr-4 font-medium">{t("travel.explorer.trip")}</th>
+                    <th className="py-2 pr-4 font-medium">{t("travel.explorer.start")}</th>
+                    <th className="py-2 pr-4 font-medium text-right">
+                      {t("travel.explorer.days")}
+                    </th>
+                    <th className="py-2 pr-4 font-medium text-right">
+                      {t("travel.explorer.perDay")}
+                    </th>
+                    <th className="py-2 font-medium text-right">{t("travel.explorer.total")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {visible.map((tr) => (
+                    <TripRow
+                      key={tr.key}
+                      trip={tr}
+                      selected={tr.key === selected?.key}
+                      onSelect={setSelectedKey}
+                      fmtDate={fmtDate}
+                    />
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </ScrollRegion>
         </CardContent>
       </Card>
 

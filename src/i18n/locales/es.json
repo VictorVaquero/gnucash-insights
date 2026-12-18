@@ -244,7 +244,8 @@
     },
     "heatmap": {
       "title": "Mes por categoría",
-      "subtitle": "Últimos 12 meses. Más oscuro = más gasto en esa categoría; cada fila tiene su propia escala."
+      "subtitle": "Últimos 12 meses. Más oscuro = más gasto en esa categoría; cada fila tiene su propia escala.",
+      "category": "Categoría"
     },
     "payees": {
       "title": "A dónde va",

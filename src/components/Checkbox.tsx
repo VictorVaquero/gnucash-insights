@@ -13,5 +13,7 @@ export function Checkbox({
     }
   }, [indeterminate, rest.checked]);
 
-  return <input type="checkbox" ref={ref} className={className + " cursor-pointer"} {...rest} />;
+  return (
+    <input type="checkbox" ref={ref} className={className + " size-4 cursor-pointer"} {...rest} />
+  );
 }

@@ -49,11 +49,6 @@ const TransactCard = ({
           type="button"
           onClick={handleExpandClick}
           aria-expanded={expanded}
-          aria-label={
-            expanded
-              ? t("analysis.table.collapseRow", { description: row.description })
-              : t("analysis.table.expandRow", { description: row.description })
-          }
           className="flex-1 min-w-0 text-left"
         >
           <div className="flex items-start justify-between gap-2">
