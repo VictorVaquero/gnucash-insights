@@ -61,7 +61,7 @@ export const SavingsRatePlot = () => {
           <ReferenceLine y={0} stroke="currentColor" strokeOpacity={0.3} />
           <Tooltip
             cursor={{ fill: "currentColor", fillOpacity: 0.06 }}
-            content={(p) => <SimpleTooltip {...p} format={pct} />}
+            content={(p) => <SimpleTooltip {...p} format={pct} sorted={false} />}
           />
           <Bar dataKey={rateName} fill="var(--color-emerald-500)" fillOpacity={0.35} radius={2} />
           <Line

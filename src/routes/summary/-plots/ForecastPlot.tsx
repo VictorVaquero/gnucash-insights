@@ -90,7 +90,9 @@ const ForecastPlotInner = () => {
               domain={["auto", "auto"]}
               tickFormatter={(v: number) => formatCurrency(v, locale, { compact: true, digits: 0 })}
             />
-            <Tooltip content={(p) => <SimpleTooltip {...p} format={money} keepZero />} />
+            <Tooltip
+              content={(p) => <SimpleTooltip {...p} format={money} keepZero sorted={false} />}
+            />
             <Area
               dataKey="band"
               name={bandName}
