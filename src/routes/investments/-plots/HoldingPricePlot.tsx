@@ -67,10 +67,10 @@ export const HoldingPricePlot = ({ priceHistory }: { priceHistory: PricePoint[] 
     () =>
       priceHistory.map((p) => ({
         date: p.date,
-        dateLabel: DateTime.fromISO(p.date).toFormat("MMM d, yyyy"),
+        dateLabel: DateTime.fromISO(p.date).setLocale(locale).toLocaleString(DateTime.DATE_MED),
         price: p.value,
       })),
-    [priceHistory],
+    [priceHistory, locale],
   );
 
   const containerRef = useRef<HTMLDivElement>(null);

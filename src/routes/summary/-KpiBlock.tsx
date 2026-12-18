@@ -124,7 +124,7 @@ export const KpiBlock = (props: { className?: string }) => {
   return (
     <Card className={cn(props.className)}>
       <CardContent className="pt-4">
-        <section className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2">
+        <section className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
           <KpiCard
             name={t("summary.kpi.net")}
             value={formatCurrency(netGain, locale, { compact: true })}

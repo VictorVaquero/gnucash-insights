@@ -53,9 +53,11 @@ const buildRows = (
   holdings: Holding[],
   mode: Mode,
   labels: { total: string; value: string; invested: string },
+  locale: string,
 ): { rows: ChartRow[]; series: Series[] } => {
   const points = buildPortfolioSeries(holdings.map((h) => ({ id: h.accountId, ...h })));
-  const dateLabel = (date: string) => DateTime.fromISO(date).toFormat("MMM d, yyyy");
+  const dateLabel = (date: string) =>
+    DateTime.fromISO(date).setLocale(locale).toLocaleString(DateTime.DATE_MED);
 
   if (mode === "value") {
     return {
@@ -150,14 +152,20 @@ export const HoldingsGrowthPlot = () => {
   const { t } = useTranslation();
   const { holdings, isLoading } = useHoldings();
 
+  const { locale } = useLocale();
   const [mode, setMode] = useState<Mode>("return");
   const totalLabel = t("investments.chart.total");
   const valueLabel = t("investments.chart.value");
   const investedLabel = t("investments.chart.invested");
   const { rows: chartData, series } = useMemo(
     () =>
-      buildRows(holdings, mode, { total: totalLabel, value: valueLabel, invested: investedLabel }),
-    [holdings, mode, totalLabel, valueLabel, investedLabel],
+      buildRows(
+        holdings,
+        mode,
+        { total: totalLabel, value: valueLabel, invested: investedLabel },
+        locale,
+      ),
+    [holdings, mode, totalLabel, valueLabel, investedLabel, locale],
   );
 
   const [hidden, setHidden] = useState<Set<string>>(() => new Set());
@@ -182,7 +190,6 @@ export const HoldingsGrowthPlot = () => {
     [visibleSeries],
   );
 
-  const { locale } = useLocale();
   const yTickFormatter = useCallback(
     (v: number) => formatCurrency(v, locale, { compact: true }),
     [locale],

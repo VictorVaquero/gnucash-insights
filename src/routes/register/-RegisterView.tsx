@@ -20,7 +20,7 @@ import {
   type RegisterRow,
   type RegisterSplit,
 } from "@/common/register";
-import { formatCurrency, useIsNarrowViewport } from "@/common/utils";
+import { formatCurrency, useIsCompactViewport, useIsNarrowViewport } from "@/common/utils";
 import { ActiveChip, FilterSheet } from "@/components/FilterSheet";
 import { SearchChips, SearchFilters } from "@/components/SearchFilters";
 import { queryChips } from "@/common/search";
@@ -342,6 +342,7 @@ export const RegisterView = ({
   const { t } = useTranslation();
   const { locale } = useLocale();
   const isNarrowViewport = useIsNarrowViewport();
+  const isCompactViewport = useIsCompactViewport();
   const { mode, newestFirst, query, from, to, recon } = state;
   const expanded = useMemo(() => new Set(state.expanded), [state.expanded]);
 
@@ -558,7 +559,7 @@ export const RegisterView = ({
         {mode === "simple" && (
           <button
             type="button"
-            className="underline"
+            className="-my-1 py-1 underline"
             onClick={() =>
               onState({
                 expanded: expanded.size ? [] : rows.map((r) => r.splitId),
@@ -626,7 +627,7 @@ export const RegisterView = ({
         </Card>
       )}
 
-      {isNarrowViewport ? (
+      {isCompactViewport ? (
         <RegisterList
           rows={rows}
           accountType={account?.accountType ?? ""}
@@ -643,18 +644,18 @@ export const RegisterView = ({
           className="max-h-[78vh] overflow-auto rounded-lg border border-border bg-card shadow-sm"
         >
           <table
-            className="w-full min-w-[68rem] table-fixed border-collapse text-[15px]"
+            className="w-full min-w-[54rem] table-fixed border-collapse text-[15px]"
             data-testid="register-table"
           >
             <colgroup>
-              <col className="w-32" />
-              <col className="w-16" />
+              <col className="w-28 xl:w-32" />
+              <col className="w-12 xl:w-16" />
               <col />
-              <col className="w-[20rem]" />
-              <col className="w-12" />
-              <col className="w-32" />
-              <col className="w-32" />
-              <col className="w-36" />
+              <col className="w-[14rem] xl:w-[20rem]" />
+              <col className="w-10 xl:w-12" />
+              <col className="w-28 xl:w-32" />
+              <col className="w-28 xl:w-32" />
+              <col className="w-28 xl:w-36" />
             </colgroup>
             <thead className="sticky top-0 z-10 bg-muted text-xs font-semibold uppercase tracking-wide text-foreground/70 shadow-[0_1px_0_var(--color-border)]">
               <tr>

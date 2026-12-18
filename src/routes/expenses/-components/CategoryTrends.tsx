@@ -16,7 +16,7 @@ const Pill = (props: { active: boolean; onClick: () => void; children: string })
     onClick={props.onClick}
     aria-pressed={props.active}
     className={cn(
-      "rounded-full border px-2.5 py-0.5 text-xs transition-colors",
+      "rounded-full border px-2.5 py-1 text-xs transition-colors",
       props.active
         ? "border-brand bg-brand/10 text-foreground"
         : "border-border text-muted-foreground hover:text-foreground",

@@ -11,7 +11,7 @@ import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
 export const AccountMenu = ({
-  className = "fixed top-4 right-4 z-50",
+  className = "fixed top-2 right-2 z-50",
 }: {
   /** Where the button sits; by default it floats over the top right corner. */
   className?: string;

@@ -69,7 +69,7 @@ export const ChartCard = (props: {
                 type="button"
                 aria-expanded={open}
                 onClick={() => setOpen((v) => !v)}
-                className="flex w-full items-center justify-between gap-3 text-left"
+                className="-my-2 flex w-full items-center justify-between gap-3 py-2 text-left"
               >
                 {props.title}
                 <svg

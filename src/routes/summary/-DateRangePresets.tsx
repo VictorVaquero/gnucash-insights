@@ -20,6 +20,12 @@ const PRESETS: Preset[] = [
   { label: "allTime", getRange: (from, to) => ({ from, to }) },
 ];
 
+const TRANSLATED = {
+  "1Y": "summary.dateRange.oneYear",
+  YTD: "summary.dateRange.yearToDate",
+  allTime: "summary.dateRange.allTime",
+} as const;
+
 const chipClass = (active: boolean) =>
   cn(
     "text-xs px-3 py-1.5 rounded-full border transition-colors font-medium",
@@ -92,7 +98,11 @@ export const DateRangePresets = (props: {
           preset={preset}
           active={activePreset?.label === preset.label}
           onClick={handlePresetClick}
-          label={preset.label === "allTime" ? t("summary.dateRange.allTime") : preset.label}
+          label={
+            preset.label in TRANSLATED
+              ? t(TRANSLATED[preset.label as keyof typeof TRANSLATED])
+              : preset.label
+          }
         />
       ))}
       {/* On phones the panel spans the whole row, so it cannot stick out of the screen. */}

@@ -89,7 +89,8 @@
 .dark {
   --background: var(--color-shark-900);
   --foreground: var(--color-slate-200);
-  --primary: var(--color-shark-50);
+  /* Lighter than shark-50, which is too faint as text on the dark background. */
+  --primary: #8d99a4;
   --primary-foreground: var(--color-shark-950);
   --secondary: var(--color-shark-800);
   --secondary-foreground: var(--color-gray-400);

@@ -59,10 +59,11 @@ export const formatNumber = (
 export const intensityCellStyle = (value: number, min: number, max: number) => {
   const range = max - min;
   const ratio = range > 0 ? (value - min) / range : max > 0 ? 1 : 0;
-  const mixPct = Math.round(12 + ratio * 66);
+  // Capped so the normal text colour stays readable on the strongest cell, in both themes.
+  const mixPct = Math.round(12 + ratio * 38);
   return {
     backgroundColor: `color-mix(in srgb, var(--brand) ${mixPct}%, var(--background))`,
-    color: ratio > 0.45 ? "white" : "var(--foreground)",
+    color: "var(--foreground)",
   };
 };
 
@@ -75,6 +76,8 @@ export const getErrorMessage = (error: unknown) => {
 // stay in sync with the CSS breakpoint used throughout the app.
 const NARROW_VIEWPORT_QUERY = "(max-width: 767px)";
 const TOUCH_POINTER_QUERY = "(pointer: coarse)";
+// Below Tailwind's `lg`: tablets, where the wide register table does not fit.
+const COMPACT_QUERY = "(max-width: 1023px)";
 
 function useMediaQuery(query: string): boolean {
   return useSyncExternalStore(
@@ -100,3 +103,5 @@ export const lastTwelveMonths = (domainFrom: DateTime, domainTo: DateTime) => ({
   from: DateTime.max(domainFrom, domainTo.minus({ years: 1 })),
   to: domainTo,
 });
+
+export const useIsCompactViewport = () => useMediaQuery(COMPACT_QUERY);

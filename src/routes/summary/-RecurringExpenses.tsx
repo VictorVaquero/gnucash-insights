@@ -35,7 +35,7 @@ export const RecurringExpenses = (props: { className?: string }) => {
         >
           <div className="min-w-0">
             <p className="truncate text-sm text-muted-foreground">{r.description}</p>
-            <p className="truncate text-xs text-muted-foreground/70">{r.categoryName}</p>
+            <p className="truncate text-xs text-muted-foreground">{r.categoryName}</p>
           </div>
           <div className="flex shrink-0 flex-col items-end tabular-nums">
             <span className="text-sm font-medium">

@@ -56,11 +56,11 @@ const Summary = () => {
               <NetWorthTrendPlot />
             </ChartCard>
           </ExpandableRegion>
-          <div className="flex flex-col md:flex-row gap-6 md:flex-1 md:min-h-[32rem]">
+          <div className="flex flex-col lg:flex-row gap-6 md:flex-1 lg:min-h-[32rem]">
             <CollapsibleSection
               title={t("summary.sections.details")}
               defaultOpen={!isNarrowViewport}
-              className="md:w-72 md:shrink-0 md:self-start"
+              className="lg:w-72 lg:shrink-0 lg:self-start"
             >
               <BalancesBlock />
               <SavingsBlock />
@@ -74,7 +74,7 @@ const Summary = () => {
             {/* Expanded: one chart takes the full width and both rows, the other three step aside. */}
             <ExpandableRegion
               hideOthers
-              className="grid grid-cols-1 sm:grid-cols-2 gap-6 md:grid-rows-2 md:flex-1 md:min-w-0 md:min-h-0"
+              className="grid grid-cols-1 sm:grid-cols-2 gap-6 md:auto-rows-[20rem] lg:auto-rows-auto lg:grid-rows-2 lg:flex-1 lg:min-w-0 lg:min-h-0"
             >
               <ChartCard
                 title={t("summary.charts.assets")}

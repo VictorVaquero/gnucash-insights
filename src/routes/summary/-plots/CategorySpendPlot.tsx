@@ -71,7 +71,7 @@ export const CategorySpendPlot = () => {
     return <p className="text-sm text-muted-foreground">{t("summary.plots.noExpenses")}</p>;
 
   return (
-    <div className="flex h-full flex-col gap-4 md:flex-row" data-testid="category-spend">
+    <div className="flex h-full flex-col gap-4 xl:flex-row" data-testid="category-spend">
       <div className="h-64 min-w-0 flex-1 md:h-full">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={stack.rows} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
@@ -102,7 +102,8 @@ export const CategorySpendPlot = () => {
         </ResponsiveContainer>
       </div>
       <ul
-        className="max-h-64 w-full shrink-0 overflow-y-auto md:max-h-none md:w-56"
+        tabIndex={0}
+        className="max-h-64 w-full shrink-0 overflow-y-auto md:max-h-24 xl:max-h-none xl:w-56"
         aria-label={t("summary.plots.ranking")}
       >
         {stack.ranking.map((r) => (

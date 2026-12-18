@@ -14,7 +14,7 @@ export const Footer = () => {
         href="https://victorvaquero.com"
         target="_blank"
         rel="noreferrer"
-        className="text-foreground hover:text-brand transition-colors"
+        className="py-1 text-foreground hover:text-brand transition-colors"
       >
         victorvaquero.com
       </a>

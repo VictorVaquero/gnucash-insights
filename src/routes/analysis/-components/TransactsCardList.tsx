@@ -1,3 +1,4 @@
+import { DateTime } from "luxon";
 import type { OnChangeFn, RowSelectionState } from "@tanstack/react-table";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -39,12 +40,15 @@ const TransactCard = ({
   return (
     <div className="rounded-lg border border-border p-3">
       <div className="flex items-start gap-3">
-        <Checkbox
-          aria-label={t("analysis.table.selectRow", { description: row.description })}
-          checked={selected}
-          onChange={handleSelectChange}
-          className="mt-1"
-        />
+        {/* The label widens the touch area around the 16px box. */}
+        <label className="-m-2 p-2">
+          <Checkbox
+            aria-label={t("analysis.table.selectRow", { description: row.description })}
+            checked={selected}
+            onChange={handleSelectChange}
+            className="mt-1"
+          />
+        </label>
         <button
           type="button"
           onClick={handleExpandClick}
@@ -55,7 +59,8 @@ const TransactCard = ({
             <div className="min-w-0">
               <p className="text-sm font-medium text-foreground truncate">{row.description}</p>
               <p className="text-xs text-muted-foreground">
-                {row.datePosted.toISODate()} · {row.accountName}
+                {row.datePosted.setLocale(locale).toLocaleString(DateTime.DATE_MED)} ·{" "}
+                {row.accountName}
               </p>
             </div>
             <span

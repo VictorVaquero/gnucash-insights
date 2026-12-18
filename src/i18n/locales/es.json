@@ -151,7 +151,9 @@
     },
     "dateRange": {
       "allTime": "Todo el tiempo",
-      "custom": "Personalizado…"
+      "custom": "Personalizado…",
+      "oneYear": "1A",
+      "yearToDate": "Este año"
     },
     "kpi": {
       "deltaFlat": "sin cambios vs el mes pasado",
@@ -463,9 +465,10 @@
     }
   },
   "accountsDropdown": {
-    "selectedCount": "{{count}} seleccionadas",
     "placeholder": "Seleccionar cuentas a ocultar",
-    "searchPlaceholder": "Buscar..."
+    "searchPlaceholder": "Buscar...",
+    "selectedCount_one": "{{count}} seleccionada",
+    "selectedCount_other": "{{count}} seleccionadas"
   },
   "footer": {
     "madeBy": "Hecho por {{name}}"

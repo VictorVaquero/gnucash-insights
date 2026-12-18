@@ -151,7 +151,9 @@
     },
     "dateRange": {
       "allTime": "All time",
-      "custom": "Custom…"
+      "custom": "Custom…",
+      "oneYear": "1Y",
+      "yearToDate": "YTD"
     },
     "kpi": {
       "deltaFlat": "flat vs last month",
@@ -463,9 +465,10 @@
     }
   },
   "accountsDropdown": {
-    "selectedCount": "{{count}} selected",
     "placeholder": "Select accounts to hide",
-    "searchPlaceholder": "Search..."
+    "searchPlaceholder": "Search...",
+    "selectedCount_one": "{{count}} selected",
+    "selectedCount_other": "{{count}} selected"
   },
   "footer": {
     "madeBy": "Made by {{name}}"
