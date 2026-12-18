@@ -9,7 +9,6 @@ import { useAuth } from "@/contexts/useAuthContext";
 import { splitSumOptions } from "@/db/queries/global";
 import { AnyDB } from "@/db/dbType";
 import { getConfig } from "@/db/utils";
-import { useBrokerCash } from "@/hooks/useBrokerCash";
 import { useMarketGain } from "@/hooks/useMarketGain";
 import { useBook, useDB, useDomain } from "@/hooks/useDB";
 import { useTaxAccountIds } from "@/hooks/useTaxes";
@@ -98,9 +97,8 @@ export const KpiBlock = (props: { className?: string }) => {
   const { totalGain } = useMarketGain();
   const assets = deflate(useSum(db, bookId, [dbconf.assets]) + totalGain(), latestDateKey);
   const liabilities = deflate(useSum(db, bookId, [dbconf.liability]), latestDateKey);
-  const checking = deflate(useSum(db, bookId, [dbconf.checking]), latestDateKey);
-  const savings = deflate(useSum(db, bookId, [dbconf.savings]), latestDateKey);
-  const brokerCash = deflate(useBrokerCash(), latestDateKey);
+  // Working capital: every account that is money on hand (bank, savings, broker cash).
+  const liquidFunds = deflate(useSum(db, bookId, [dbconf.working]), latestDateKey);
   const prevAssets = deflate(
     useSum(db, bookId, [dbconf.assets], upToLatest) + totalGain(prevDateKey),
     prevDateKey,
@@ -121,7 +119,6 @@ export const KpiBlock = (props: { className?: string }) => {
   const prevNetWorth = prevAssets + prevLiabilities;
 
   const avgMonthlyExpense = Math.abs(costsLast3) / 3;
-  const liquidFunds = checking + savings + brokerCash;
   const runwayMonths = avgMonthlyExpense > 0 ? liquidFunds / avgMonthlyExpense : undefined;
 
   return (
