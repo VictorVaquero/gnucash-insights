@@ -106,44 +106,67 @@ const DrawTravelExpensesPiePlot = (props: { data: Data[] }) => {
   );
 
   return (
-    <div ref={containerRef} className="relative w-full h-64 md:h-full touch-none">
-      <div className="absolute left-0 top-0 w-full h-full flex flex-col justify-center items-center pointer-events-none">
-        {scrubbed ? (
-          <>
-            <p className="text-muted-foreground text-sm">{namef(scrubbed)}</p>
-            <p style={colorStyle(color_f(scrubbed, defaultAccount))}>
-              {formatCurrency(yf(scrubbed), locale, { compact: true })}
-            </p>
-          </>
-        ) : (
-          <p className="text-red-500">{formatCurrency(sumTotal, locale, { compact: true })}</p>
-        )}
+    <div className="flex w-full flex-col gap-2 md:h-full">
+      <div
+        ref={containerRef}
+        className="relative h-56 w-full touch-none md:h-auto md:min-h-0 md:flex-1"
+      >
+        <div className="absolute left-0 top-0 w-full h-full flex flex-col justify-center items-center pointer-events-none">
+          {scrubbed ? (
+            <>
+              <p className="text-muted-foreground text-sm">{namef(scrubbed)}</p>
+              <p style={colorStyle(color_f(scrubbed, defaultAccount))}>
+                {formatCurrency(yf(scrubbed), locale, { compact: true })}
+              </p>
+            </>
+          ) : (
+            <p className="text-red-500">{formatCurrency(sumTotal, locale, { compact: true })}</p>
+          )}
+        </div>
+        <ResponsiveContainer width="100%" height="100%">
+          <PieChart>
+            <RechartsTooltip content={renderTooltipContent} />
+            <Pie
+              data={sortedData}
+              dataKey="value"
+              nameKey="key"
+              innerRadius="55%"
+              outerRadius="80%"
+              paddingAngle={2}
+              stroke="white"
+              strokeWidth={1.5}
+              isAnimationActive={false}
+            >
+              {sortedData.map((d, i) => (
+                <Cell
+                  key={gf(d)}
+                  fill={color_f(d, defaultAccount)}
+                  stroke={i === activeIndex ? "var(--color-foreground)" : "white"}
+                  strokeWidth={i === activeIndex ? 3 : 1.5}
+                />
+              ))}
+            </Pie>
+          </PieChart>
+        </ResponsiveContainer>
       </div>
-      <ResponsiveContainer width="100%" height="100%">
-        <PieChart>
-          <RechartsTooltip content={renderTooltipContent} />
-          <Pie
-            data={sortedData}
-            dataKey="value"
-            nameKey="key"
-            innerRadius="55%"
-            outerRadius="80%"
-            paddingAngle={2}
-            stroke="white"
-            strokeWidth={1.5}
-            isAnimationActive={false}
-          >
-            {sortedData.map((d, i) => (
-              <Cell
-                key={gf(d)}
-                fill={color_f(d, defaultAccount)}
-                stroke={i === activeIndex ? "var(--color-foreground)" : "white"}
-                strokeWidth={i === activeIndex ? 3 : 1.5}
-              />
-            ))}
-          </Pie>
-        </PieChart>
-      </ResponsiveContainer>
+      <ul
+        tabIndex={0}
+        aria-label={t("travel.charts.byAccount")}
+        className="flex max-h-20 shrink-0 flex-wrap justify-center gap-x-4 gap-y-1 overflow-y-auto text-xs"
+      >
+        {[...sortedData].reverse().map((d) => (
+          <li key={gf(d)} className="flex items-center gap-1.5">
+            <span
+              className="size-2 shrink-0 rounded-full"
+              style={{ backgroundColor: color_f(d, defaultAccount) }}
+            />
+            <span>{namef(d)}</span>
+            <span className="tabular-nums text-muted-foreground">
+              {formatNumber((yf(d) / sumTotal) * 100, locale, { digits: 0 })}%
+            </span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 };

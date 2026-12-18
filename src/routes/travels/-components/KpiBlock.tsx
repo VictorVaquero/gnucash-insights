@@ -17,7 +17,7 @@ const calcExpenses = (
   locale: string,
   { total, expense, months }: { total?: number; expense?: number; months?: number },
 ) => {
-  if (total == null || expense == null || months == null) return { value: "value", title: "title" };
+  if (total == null || expense == null || months == null) return { value: "…", title: undefined };
 
   return {
     value: formatCurrency(expense / months, locale, { compact: true }),

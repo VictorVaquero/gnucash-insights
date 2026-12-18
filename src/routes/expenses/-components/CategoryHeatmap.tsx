@@ -47,12 +47,12 @@ export const CategoryHeatmap = (props: {
         <CardTitle>{t("expenses.heatmap.title")}</CardTitle>
       </CardHeader>
       <CardContent>
-        <ScrollRegion label={t("expenses.heatmap.title")}>
-          <p className="mb-2 text-xs text-muted-foreground">{t("expenses.heatmap.subtitle")}</p>
+        <p className="mb-2 text-xs text-muted-foreground">{t("expenses.heatmap.subtitle")}</p>
+        <ScrollRegion label={t("expenses.heatmap.title")} startAtEnd>
           <table className="w-full min-w-[34rem] border-separate border-spacing-1 text-[11px]">
             <thead>
               <tr>
-                <th className="w-28">
+                <th className="sticky left-0 z-10 w-28 bg-background">
                   <span className="sr-only">{t("expenses.heatmap.category")}</span>
                 </th>
                 {monthLabels.map((label, i) => (
@@ -65,7 +65,10 @@ export const CategoryHeatmap = (props: {
             <tbody>
               {rows.map((row) => (
                 <tr key={row.id}>
-                  <th scope="row" className="max-w-28 truncate pr-2 text-left text-xs font-medium">
+                  <th
+                    scope="row"
+                    className="sticky left-0 z-10 min-w-28 max-w-28 truncate bg-background pr-2 text-left text-xs font-medium"
+                  >
                     {row.name}
                   </th>
                   {row.values.map((v, i) => (
