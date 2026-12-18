@@ -14,6 +14,7 @@ import { CommandPalette } from "@/components/CommandPalette";
 import { AccountMenu } from "@/components/AccountMenu.tsx";
 import { BottomNav } from "@/components/BottomNav";
 import { Footer } from "@/components/Footer.tsx";
+import { MobileHeader } from "@/components/MobileHeader";
 import { SideBar } from "@/components/SideBar.tsx";
 import { BarLoader } from "@/components/ui/BarLoader";
 import { useAuthSetup } from "@/hooks/useAuth";
@@ -105,8 +106,11 @@ const RootComponent = () => {
       {isAuthenticated && !isNarrowViewport && (
         <SideBar isCollapsed={isCollapsed} toggleSidebar={toggleSidebar} />
       )}
-      {isAuthenticated && <AccountMenu />}
+      {isAuthenticated && !isNarrowViewport && <AccountMenu />}
       {isAuthenticated && isAppDataReady && <CommandPalette />}
+      {isAuthenticated && isNarrowViewport && (
+        <MobileHeader title={titleKey ? t(titleKey) : "GnuCash Insights"} />
+      )}
       <main
         ref={mainRef}
         tabIndex={-1}

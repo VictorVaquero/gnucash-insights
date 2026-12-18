@@ -22,7 +22,7 @@ const Expenses = () => {
   const { t } = useTranslation();
   return (
     <div className="w-full p-4 sm:p-10 pt-6 flex flex-col gap-y-6">
-      <h1 className="text-xl font-semibold tracking-tight text-foreground">
+      <h1 className="text-xl font-semibold tracking-tight text-foreground max-md:hidden">
         {t("routes.travels.title")}
       </h1>
       <div className="flex flex-col md:flex-row gap-6 md:h-[640px] md:shrink-0">

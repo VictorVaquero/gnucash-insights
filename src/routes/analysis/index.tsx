@@ -185,7 +185,7 @@ const Analysis = () => {
       )}
       aria-busy={stale}
     >
-      <h1 className="sr-only">{t("routes.analysis.title")}</h1>
+      <h1 className="sr-only max-md:hidden">{t("routes.analysis.title")}</h1>
       {isNarrowViewport ? (
         <div className="flex flex-col gap-2">
           <div className="flex flex-wrap items-center gap-2">

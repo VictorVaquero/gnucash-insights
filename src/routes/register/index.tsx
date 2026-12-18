@@ -50,7 +50,7 @@ const Register = () => {
 
   return (
     <div className="flex flex-col gap-4 p-4 md:p-6">
-      <h1 className="text-xl font-semibold">{t("register.title")}</h1>
+      <h1 className="text-xl font-semibold max-md:hidden">{t("register.title")}</h1>
       <RegisterTabs
         splits={splits}
         accounts={accounts}

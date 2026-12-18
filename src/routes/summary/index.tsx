@@ -38,7 +38,9 @@ const Summary = () => {
   return (
     <SummaryPageContextProvider>
       <div className="w-full md:min-h-full p-4 sm:p-10 pt-6 flex flex-col gap-y-6">
-        <h1 className="text-xl font-semibold tracking-tight">{t("routes.summary.title")}</h1>
+        <h1 className="text-xl font-semibold tracking-tight max-md:hidden">
+          {t("routes.summary.title")}
+        </h1>
         <SettingsBlock />
         <div className="flex flex-col gap-y-6 md:flex-1">
           <KpiBlock />

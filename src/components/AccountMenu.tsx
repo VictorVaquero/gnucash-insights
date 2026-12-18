@@ -5,11 +5,17 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/contexts/useAuthContext";
+import { cn } from "@/lib/utils";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
-export const AccountMenu = () => {
+export const AccountMenu = ({
+  className = "fixed top-4 right-4 z-50",
+}: {
+  /** Where the button sits; by default it floats over the top right corner. */
+  className?: string;
+}) => {
   const selected = useRouterState({ select: (state) => state.location.pathname });
   const redirect = useRouterState({ select: (state) => state.location.search.redirect });
   const { user, isAuthenticated, signOut } = useAuth();
@@ -19,7 +25,7 @@ export const AccountMenu = () => {
   const loginSearch = useMemo(() => ({ redirect: redirect ?? selected }), [redirect, selected]);
 
   return (
-    <div className="fixed top-4 right-4 z-50 cursor-pointer">
+    <div className={cn("cursor-pointer", className)}>
       {isAuthenticated() ? (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>

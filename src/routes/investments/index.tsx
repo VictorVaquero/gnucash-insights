@@ -21,9 +21,9 @@ const InvestmentsContent = () => {
   const { selectedHoldingId } = useInvestmentsPageContext();
 
   return (
-    <div className="w-full p-4 pt-10 lg:p-10 flex flex-col gap-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
+    <div className="w-full p-4 md:pt-10 lg:p-10 flex flex-col gap-y-6">
+      <div className="flex items-center justify-between max-md:justify-end">
+        <h1 className="text-xl font-semibold tracking-tight text-foreground max-md:hidden">
           {t("routes.investments.title")}
         </h1>
         <InflationToggle />

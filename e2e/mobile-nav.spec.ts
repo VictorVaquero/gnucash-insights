@@ -1,6 +1,17 @@
 import { expect, test } from "@playwright/test";
 import { guestLogin } from "./helpers";
 
+test("the header keeps the title and account button while scrolling", async ({ page }) => {
+  await guestLogin(page);
+  await page.goto("register");
+  const header = page.getByRole("banner");
+  await expect(header.getByRole("heading", { level: 1 })).toHaveText(/Register|Registro/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+  await expect(page.getByTestId("register-list")).toBeVisible();
+  await page.mouse.wheel(0, 2000);
+  await expect(header.getByRole("button")).toBeInViewport();
+});
+
 test("every page is reachable from the bottom bar", async ({ page }) => {
   await guestLogin(page);
   const bar = page.getByRole("navigation", { name: /Main|Principal/ });

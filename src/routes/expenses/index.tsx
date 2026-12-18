@@ -198,9 +198,9 @@ const Expenses = () => {
   if (!hierarchyList || !head) return null;
 
   return (
-    <div className="w-full p-4 pt-10 lg:p-10 flex flex-col gap-y-6">
+    <div className="w-full p-4 md:pt-10 lg:p-10 flex flex-col gap-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
+        <h1 className="text-xl font-semibold tracking-tight text-foreground max-md:hidden">
           {t("routes.expenses.title")}
         </h1>
         <MultiSelectTree options={expenseAccounts ?? []} />

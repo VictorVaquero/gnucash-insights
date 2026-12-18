@@ -132,7 +132,7 @@ const Metadata = () => {
   return (
     <div className="p-4 md:p-10 flex flex-col gap-y-6 max-w-5xl">
       <div>
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
+        <h1 className="text-xl font-semibold tracking-tight text-foreground max-md:hidden">
           {t("routes.metadata.title")}
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">{t("metadata.subtitle")}</p>
