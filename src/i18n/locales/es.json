@@ -124,7 +124,8 @@
     },
     "sections": {
       "details": "Detalles",
-      "topMovers": "Mayores variaciones"
+      "topMovers": "Mayores variaciones",
+      "settings": "Periodo y cuentas"
     },
     "deflate": {
       "toggle": "Ajustar por inflación",
@@ -348,7 +349,8 @@
       "analyzing": "Analizando {{count}} de {{total}} transacciones",
       "resetSelection": "Restablecer a lo filtrado",
       "compare": "Comparar con el año anterior",
-      "prevYear": "Año anterior"
+      "prevYear": "Año anterior",
+      "wholeHistory": "Ver todo el histórico"
     },
     "selection": {
       "sum": "Suma {{amount}}"

@@ -1,3 +1,9 @@
+import type { DateTime } from "luxon";
+import { useTranslation } from "react-i18next";
+
+import { useIsNarrowViewport } from "@/common/utils";
+import { CollapsibleSection } from "@/components/CollapsibleSection";
+import { useLocale } from "@/hooks/useLocale";
 import { PeriodicityTabs } from "@/components/PeriodicityTabs";
 import { Card, CardContent } from "@/components/ui/card";
 import { MultiSelectTree } from "@/components/features/AccountsDropdown";
@@ -28,23 +34,44 @@ export const SettingsBlock = () => {
   const { from, to } = useDomain();
 
   const options = accounts ?? [];
+  const isNarrowViewport = useIsNarrowViewport();
+  const { locale } = useLocale();
+  const { t } = useTranslation();
+
+  const controls = (
+    <>
+      <div className="flex flex-row flex-wrap items-center gap-2">
+        <PeriodicityTabs activeMode={chartMode} onChange={setChartMode} />
+        <MultiSelectTree options={options} />
+        <DeflateToggle />
+      </div>
+      {from && to && (
+        <DateRangePresets
+          domainFrom={from}
+          domainTo={to}
+          dateRange={dateRange}
+          onChange={setDateRange}
+        />
+      )}
+    </>
+  );
+
+  if (isNarrowViewport) {
+    const month = (d: DateTime) => d.setLocale(locale).toFormat("LLL yyyy");
+    return (
+      <CollapsibleSection
+        title={`${t("summary.sections.settings")} · ${month(dateRange.from)} – ${month(dateRange.to)}`}
+        defaultOpen={false}
+      >
+        {controls}
+      </CollapsibleSection>
+    );
+  }
 
   return (
     <Card>
       <CardContent className="flex flex-row flex-wrap items-center justify-between gap-3 py-3">
-        <div className="flex flex-row flex-wrap items-center gap-2">
-          <PeriodicityTabs activeMode={chartMode} onChange={setChartMode} />
-          <MultiSelectTree options={options} />
-          <DeflateToggle />
-        </div>
-        {from && to && (
-          <DateRangePresets
-            domainFrom={from}
-            domainTo={to}
-            dateRange={dateRange}
-            onChange={setDateRange}
-          />
-        )}
+        {controls}
       </CardContent>
     </Card>
   );

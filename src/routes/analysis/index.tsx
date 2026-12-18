@@ -7,7 +7,7 @@ import { useCallback, useDeferredValue, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { netTransactionValue } from "@/common/aggregate";
-import { useIsNarrowViewport } from "@/common/utils.ts";
+import { lastTwelveMonths, useIsNarrowViewport } from "@/common/utils.ts";
 import { ChartCard } from "@/components/charts/ChartCard";
 import { PeriodicityTabs } from "@/components/PeriodicityTabs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -85,6 +85,9 @@ const Analysis = () => {
   const [rowSelection, setRowSelection] = useState<RowSelectionState | null>(null);
   const [chartPeriodicity, setChartPeriodicity] = useState<FinePeriodicity>("monthly");
   const [compare, setCompare] = useState(false);
+  // Phones draw the last year by default; figures and table keep the whole selection.
+  const [wholeHistory, setWholeHistory] = useState(false);
+  const canTrim = isNarrowViewport && !filters.range && chartPeriodicity !== "yearly";
 
   const { data, isSuccess } = useQuery(fullTransactionsOptions(db, bookId));
   const transactions = data;
@@ -231,6 +234,9 @@ const Analysis = () => {
               data={filteredTransactions}
               periodicity={chartPeriodicity}
               compare={compare}
+              visibleFrom={
+                canTrim && !wholeHistory ? lastTwelveMonths(domainFrom, domainTo).from : undefined
+              }
               onPeriodSelect={(range) => setFilters((f) => ({ ...f, range }))}
             />
           ) : (
@@ -251,6 +257,16 @@ const Analysis = () => {
             />
             {t("analysis.chart.compare")}
           </label>
+          {canTrim && (
+            <label className="flex items-center gap-2 text-sm text-muted-foreground">
+              <input
+                type="checkbox"
+                checked={wholeHistory}
+                onChange={(e) => setWholeHistory(e.target.checked)}
+              />
+              {t("analysis.chart.wholeHistory")}
+            </label>
+          )}
           <KpiBlock data={filteredTransactions} />
         </div>
       </div>

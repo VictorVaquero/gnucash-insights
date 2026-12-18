@@ -10,6 +10,7 @@ import {
   taxesYearMonthOptions,
 } from "@/db/queries/summary";
 import { getConfig } from "@/db/utils";
+import { useIsNarrowViewport } from "@/common/utils";
 import { ChartCard } from "@/components/charts/ChartCard";
 import { ExpandableRegion } from "@/components/charts/ExpandableRegion";
 import { CollapsibleSection } from "@/components/CollapsibleSection";
@@ -35,6 +36,7 @@ const FULL_ROW = "md:col-span-2 min-h-[28rem]";
 
 const Summary = () => {
   const { t } = useTranslation();
+  const isNarrowViewport = useIsNarrowViewport();
   return (
     <SummaryPageContextProvider>
       <div className="w-full md:min-h-full p-4 sm:p-10 pt-6 flex flex-col gap-y-6">
@@ -57,6 +59,7 @@ const Summary = () => {
           <div className="flex flex-col md:flex-row gap-6 md:flex-1 md:min-h-[32rem]">
             <CollapsibleSection
               title={t("summary.sections.details")}
+              defaultOpen={!isNarrowViewport}
               className="md:w-72 md:shrink-0 md:self-start"
             >
               <BalancesBlock />
@@ -73,38 +76,67 @@ const Summary = () => {
               hideOthers
               className="grid grid-cols-1 sm:grid-cols-2 gap-6 md:grid-rows-2 md:flex-1 md:min-w-0 md:min-h-0"
             >
-              <ChartCard title={t("summary.charts.assets")} expandedClassName={FULL_AREA}>
+              <ChartCard
+                title={t("summary.charts.assets")}
+                collapsedOnPhone
+                expandedClassName={FULL_AREA}
+              >
                 <AssetAccountsPlot />
               </ChartCard>
-              <ChartCard title={t("summary.charts.incomeVsExpenses")} expandedClassName={FULL_AREA}>
+              <ChartCard
+                title={t("summary.charts.incomeVsExpenses")}
+                collapsedOnPhone
+                expandedClassName={FULL_AREA}
+              >
                 <IncomeExpensesPlot />
               </ChartCard>
               <ChartCard
                 title={t("summary.charts.expensesByCategory")}
+                collapsedOnPhone
                 expandedClassName={FULL_AREA}
               >
                 <CategorySpendPlot />
               </ChartCard>
-              <ChartCard title={t("summary.charts.incomeByCategory")} expandedClassName={FULL_AREA}>
+              <ChartCard
+                title={t("summary.charts.incomeByCategory")}
+                collapsedOnPhone
+                expandedClassName={FULL_AREA}
+              >
                 <DetailedIncomeBarPlot />
               </ChartCard>
             </ExpandableRegion>
           </div>
         </div>
         <ExpandableRegion className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <ChartCard title={t("summary.charts.savingsRate")} expandedClassName={FULL_ROW}>
+          <ChartCard
+            title={t("summary.charts.savingsRate")}
+            collapsedOnPhone
+            expandedClassName={FULL_ROW}
+          >
             <SavingsRatePlot />
           </ChartCard>
-          <ChartCard title={t("summary.charts.forecast")} expandedClassName={FULL_ROW}>
+          <ChartCard
+            title={t("summary.charts.forecast")}
+            collapsedOnPhone
+            expandedClassName={FULL_ROW}
+          >
             <ForecastPlot />
           </ChartCard>
         </ExpandableRegion>
         {/* Expanded: full width and taller, the other card moves below it. */}
         <ExpandableRegion className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <ChartCard title={t("summary.charts.budgetVsActual")} expandedClassName={FULL_ROW}>
+          <ChartCard
+            title={t("summary.charts.budgetVsActual")}
+            collapsedOnPhone
+            expandedClassName={FULL_ROW}
+          >
             <BudgetVsActual />
           </ChartCard>
-          <ChartCard title={t("summary.charts.recurringExpenses")} expandedClassName={FULL_ROW}>
+          <ChartCard
+            title={t("summary.charts.recurringExpenses")}
+            collapsedOnPhone
+            expandedClassName={FULL_ROW}
+          >
             <RecurringExpenses />
           </ChartCard>
         </ExpandableRegion>

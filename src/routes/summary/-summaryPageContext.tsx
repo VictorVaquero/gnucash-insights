@@ -1,3 +1,4 @@
+import { lastTwelveMonths, useIsNarrowViewport } from "@/common/utils";
 import { useDomain } from "@/hooks/useDB";
 import { useOutliers } from "@/hooks/useOutliers";
 import type { DateRange, Periodicity } from "@/types/domain";
@@ -56,15 +57,20 @@ export function SummaryPageContextProvider({ children }: { children: ReactNode }
   const [chartPeriodicity, setChartPeriodicity] = useState<Periodicity>("monthly");
   const [deflate, toggleDeflate] = useReducer((v) => !v, false);
 
-  // Seed dateRange from the real transaction domain (defaults to "All time")
-  // the first time it becomes available, without clobbering later user changes.
+  // Seed dateRange from the real transaction domain the first time it becomes available,
+  // without clobbering later user changes: all time, or the last year of it on phones.
+  const isNarrowViewport = useIsNarrowViewport();
   const { from: domainFrom, to: domainTo } = useDomain();
   const hasSeededRange = useRef(false);
   useEffect(() => {
     if (hasSeededRange.current || !domainFrom || !domainTo) return;
     hasSeededRange.current = true;
-    setDateRange({ from: domainFrom, to: domainTo });
-  }, [domainFrom, domainTo]);
+    setDateRange(
+      isNarrowViewport
+        ? lastTwelveMonths(domainFrom, domainTo)
+        : { from: domainFrom, to: domainTo },
+    );
+  }, [domainFrom, domainTo, isNarrowViewport]);
 
   const value = useMemo(
     () => ({

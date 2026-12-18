@@ -12,6 +12,16 @@ test("the header keeps the title and account button while scrolling", async ({ p
   await expect(header.getByRole("button")).toBeInViewport();
 });
 
+test("the summary opens compact and a section opens on tap", async ({ page }) => {
+  await guestLogin(page);
+  const section = page.getByRole("button", { name: /Net worth forecast|Previsión de patrimonio/ });
+  await expect(section).toHaveAttribute("aria-expanded", "false");
+  const before = await page.locator(".recharts-wrapper").count();
+  await section.click();
+  await expect(section).toHaveAttribute("aria-expanded", "true");
+  await expect.poll(() => page.locator(".recharts-wrapper").count()).toBeGreaterThan(before);
+});
+
 test("every page is reachable from the bottom bar", async ({ page }) => {
   await guestLogin(page);
   const bar = page.getByRole("navigation", { name: /Main|Principal/ });

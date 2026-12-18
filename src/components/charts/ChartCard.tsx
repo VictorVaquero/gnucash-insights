@@ -1,6 +1,7 @@
-import { useId, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
+import { useIsNarrowViewport } from "@/common/utils";
 import { useExpandableRegion } from "@/components/charts/ExpandableRegion";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -31,11 +32,17 @@ export const ChartCard = (props: {
   className?: string;
   /** Layout classes for this card's grid cell while expanded (spans, min heights, ...). */
   expandedClassName?: string;
+  /** On phones, start as a closed title bar; the content is not mounted until opened. */
+  collapsedOnPhone?: boolean;
   children: ReactNode;
 }) => {
   const { t } = useTranslation();
   const id = useId();
   const region = useExpandableRegion();
+  const isNarrowViewport = useIsNarrowViewport();
+  const [open, setOpen] = useState(false);
+  const collapsible = !!props.collapsedOnPhone && isNarrowViewport;
+  const showContent = !collapsible || open;
   const isExpanded = region?.expandedId === id;
 
   const toggle = () => region?.toggle(id);
@@ -56,14 +63,40 @@ export const ChartCard = (props: {
     >
       <Card className="flex flex-col h-full md:min-h-0 overflow-hidden">
         <CardHeader className={cn(props.hint && "items-baseline gap-3")}>
-          <CardTitle>{props.title}</CardTitle>
+          <CardTitle className={cn(collapsible && "flex-1")}>
+            {collapsible ? (
+              <button
+                type="button"
+                aria-expanded={open}
+                onClick={() => setOpen((v) => !v)}
+                className="flex w-full items-center justify-between gap-3 text-left"
+              >
+                {props.title}
+                <svg
+                  aria-hidden
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2}
+                  className={cn(
+                    "size-4 text-muted-foreground transition-transform",
+                    open && "rotate-180",
+                  )}
+                >
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 9l6 6 6-6" />
+                </svg>
+              </button>
+            ) : (
+              props.title
+            )}
+          </CardTitle>
           <div className="flex items-baseline gap-3">
             {props.hint && (
               <span className="text-xs text-muted-foreground text-right shrink-0 hidden sm:block">
                 {props.hint}
               </span>
             )}
-            {region && (
+            {region && !collapsible && (
               <button
                 type="button"
                 onClick={toggle}
@@ -77,9 +110,11 @@ export const ChartCard = (props: {
             )}
           </div>
         </CardHeader>
-        <CardContent className="flex-1 min-h-64 min-w-0 md:min-h-0 overflow-hidden">
-          {props.children}
-        </CardContent>
+        {showContent && (
+          <CardContent className="flex-1 min-h-64 min-w-0 md:min-h-0 overflow-hidden">
+            {props.children}
+          </CardContent>
+        )}
       </Card>
     </div>
   );

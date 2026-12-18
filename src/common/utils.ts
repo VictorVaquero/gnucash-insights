@@ -1,3 +1,4 @@
+import { DateTime } from "luxon";
 import { MutableRefObject, useLayoutEffect, useState, useSyncExternalStore } from "react";
 
 export const twStyles = getComputedStyle(document.documentElement);
@@ -93,3 +94,9 @@ export const useIsTouchDevice = () => useMediaQuery(TOUCH_POINTER_QUERY);
 
 // Updates on resize and orientation change.
 export const useIsNarrowViewport = () => useMediaQuery(NARROW_VIEWPORT_QUERY);
+
+/** The year that ends on the newest entry of the book (or less, if the book is shorter). */
+export const lastTwelveMonths = (domainFrom: DateTime, domainTo: DateTime) => ({
+  from: DateTime.max(domainFrom, domainTo.minus({ years: 1 })),
+  to: domainTo,
+});

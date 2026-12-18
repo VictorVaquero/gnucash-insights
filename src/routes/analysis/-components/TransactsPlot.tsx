@@ -161,6 +161,7 @@ export const TransactsPlot = ({
   periodicity,
   onPeriodSelect,
   compare = false,
+  visibleFrom,
 }: {
   data: FullTransaction[];
   periodicity: FinePeriodicity;
@@ -168,6 +169,8 @@ export const TransactsPlot = ({
   onPeriodSelect?: (range: { from: DateTime; to: DateTime }) => void;
   /** Overlay the same period of the previous year as dashed lines. */
   compare?: boolean;
+  /** Draw only the periods from this day on; earlier data still feeds the comparison. */
+  visibleFrom?: DateTime;
 }) => {
   const isNarrowViewport = useIsNarrowViewport();
   const { locale } = useLocale();
@@ -188,7 +191,7 @@ export const TransactsPlot = ({
       return { dateLabel: date, income, expense, net: income - expense };
     }).sort((a, b) => (a.dateLabel > b.dateLabel ? 1 : -1));
   }, [data, format]);
-  const rows: ChartRow[] = useMemo(() => {
+  const comparedRows: ChartRow[] = useMemo(() => {
     if (!compare) return chartData;
     const byLabel = new Map(chartData.map((r) => [r.dateLabel, r]));
     return chartData.map((r) => {
@@ -198,22 +201,33 @@ export const TransactsPlot = ({
     });
   }, [chartData, compare, periodicity, format]);
 
-  const latest = chartData[chartData.length - 1];
+  const rows = useMemo(
+    () =>
+      visibleFrom
+        ? comparedRows.filter((r) => {
+            const end = periodRange(r.dateLabel, periodicity)?.to;
+            return !end || end >= visibleFrom;
+          })
+        : comparedRows,
+    [comparedRows, visibleFrom, periodicity],
+  );
+
+  const latest = rows[rows.length - 1];
 
   const containerRef = useRef<HTMLDivElement>(null);
   const { activeIndex } = useChartScrubber(containerRef, {
-    length: chartData.length,
+    length: rows.length,
     margin: { left: margin.left, right: margin.right },
   });
-  const scrubbedPoint = activeIndex != null ? chartData[activeIndex] : undefined;
+  const scrubbedPoint = activeIndex != null ? rows[activeIndex] : undefined;
 
   // A mouse click selects the period under the pointer; a drag (scrubbing) or a touch tap
   // (which pins the tooltip instead) must not. The scrubber captures the pointer, so the click
   // lands on the container rather than on the chart and the bar is found from the x position,
   // the same way the scrubber does it. Native listeners keep this out of React's render path.
-  const selection = useRef({ chartData, margin, periodicity, onPeriodSelect });
+  const selection = useRef({ rows, margin, periodicity, onPeriodSelect });
   useEffect(() => {
-    selection.current = { chartData, margin, periodicity, onPeriodSelect };
+    selection.current = { rows, margin, periodicity, onPeriodSelect };
   });
   useEffect(() => {
     const node = containerRef.current;
@@ -223,20 +237,20 @@ export const TransactsPlot = ({
       pressedAt = e.pointerType === "mouse" ? e.clientX : null;
     };
     const onClick = (e: globalThis.MouseEvent) => {
-      const {
-        chartData: rows,
-        margin: m,
-        periodicity: p,
-        onPeriodSelect: select,
-      } = selection.current;
-      if (!select || rows.length === 0 || pressedAt === null || Math.abs(e.clientX - pressedAt) > 5)
+      const { rows: shown, margin: m, periodicity: p, onPeriodSelect: select } = selection.current;
+      if (
+        !select ||
+        shown.length === 0 ||
+        pressedAt === null ||
+        Math.abs(e.clientX - pressedAt) > 5
+      )
         return;
       const rect = node.getBoundingClientRect();
       const fraction =
         (e.clientX - rect.left - m.left) / Math.max(rect.width - m.left - m.right, 1);
       const index =
-        rows.length <= 1 ? 0 : Math.round(Math.min(Math.max(fraction, 0), 1) * (rows.length - 1));
-      const range = periodRange(rows[index].dateLabel, p);
+        shown.length <= 1 ? 0 : Math.round(Math.min(Math.max(fraction, 0), 1) * (shown.length - 1));
+      const range = periodRange(shown[index].dateLabel, p);
       if (range) select(range);
     };
     node.addEventListener("pointerdown", onDown);
