@@ -1,5 +1,7 @@
 {
   "nav": {
+    "main": "Main",
+    "more": "More",
     "metadata": "Metadata",
     "summary": "Summary",
     "expenses": "Expenses",

@@ -1,5 +1,7 @@
 {
   "nav": {
+    "main": "Principal",
+    "more": "Más",
     "metadata": "Metadatos",
     "summary": "Resumen",
     "expenses": "Gastos",

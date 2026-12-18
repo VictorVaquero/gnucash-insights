@@ -12,11 +12,13 @@ import { useTranslation } from "react-i18next";
 
 import { CommandPalette } from "@/components/CommandPalette";
 import { AccountMenu } from "@/components/AccountMenu.tsx";
+import { BottomNav } from "@/components/BottomNav";
 import { Footer } from "@/components/Footer.tsx";
 import { SideBar } from "@/components/SideBar.tsx";
 import { BarLoader } from "@/components/ui/BarLoader";
 import { useAuthSetup } from "@/hooks/useAuth";
 import { useTheme } from "@/hooks/useTheme";
+import { useIsNarrowViewport } from "@/common/utils";
 import ErrorPage from "@/layout/ErrorPage";
 import { cn } from "@/lib/utils";
 import { NotFoundPage } from "@/layout/NotFoundPage";
@@ -38,16 +40,18 @@ interface RootContext extends AuthContext, DBContext {
   queryClient: QueryClient;
 }
 
-const TanStackRouterDevtools = import.meta.env.PROD
-  ? () => null // Render nothing in production
-  : React.lazy(() =>
-      // Lazy load in development
-      import("@tanstack/react-router-devtools").then((res) => ({
-        default: res.TanStackRouterDevtools,
-        // For Embedded Mode
-        // default: res.TanStackRouterDevtoolsPanel
-      })),
-    );
+// On phones their floating buttons would cover the bottom bar.
+const TanStackRouterDevtools =
+  import.meta.env.PROD || window.matchMedia?.("(max-width: 767px)").matches
+    ? () => null // Render nothing in production
+    : React.lazy(() =>
+        // Lazy load in development
+        import("@tanstack/react-router-devtools").then((res) => ({
+          default: res.TanStackRouterDevtools,
+          // For Embedded Mode
+          // default: res.TanStackRouterDevtoolsPanel
+        })),
+      );
 
 const RootComponent = () => {
   const matches = useRouterState({ select: (s) => s.matches });
@@ -63,6 +67,7 @@ const RootComponent = () => {
   // /home) with a fresh session never gets the class applied, even with the OS set to
   // dark. Calling the hook here too runs that effect on every route, auth or not.
   useTheme();
+  const isNarrowViewport = useIsNarrowViewport();
 
   const matchWithTitle = [...matches].reverse().find((d) => d.context.title);
   const titleKey = matchWithTitle?.context.title;
@@ -97,7 +102,9 @@ const RootComponent = () => {
 
   return (
     <>
-      {isAuthenticated && <SideBar isCollapsed={isCollapsed} toggleSidebar={toggleSidebar} />}
+      {isAuthenticated && !isNarrowViewport && (
+        <SideBar isCollapsed={isCollapsed} toggleSidebar={toggleSidebar} />
+      )}
       {isAuthenticated && <AccountMenu />}
       {isAuthenticated && isAppDataReady && <CommandPalette />}
       <main
@@ -105,7 +112,7 @@ const RootComponent = () => {
         tabIndex={-1}
         className={cn(
           "min-h-full w-full outline-none lg:min-h-[calc(100vh-2rem)]",
-          isAuthenticated && "pl-14",
+          isAuthenticated && "md:pl-14",
         )}
       >
         {isAppDataReady ? (
@@ -120,6 +127,7 @@ const RootComponent = () => {
         </Suspense>
       </main>
       <Footer />
+      {isAuthenticated && isNarrowViewport && <BottomNav />}
     </>
   );
 };

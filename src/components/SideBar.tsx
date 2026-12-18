@@ -1,43 +1,13 @@
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { NAV_ITEMS } from "@/components/navItems";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { cn } from "@/lib/utils";
-import {
-  IconDefinition,
-  faBook,
-  faChartPie,
-  faCoins,
-  faMagnifyingGlass,
-  faPiggyBank,
-  faPlane,
-  faTableList,
-} from "@fortawesome/free-solid-svg-icons";
+import type { IconDefinition } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { createLink, useRouterState } from "@tanstack/react-router";
 import { AnimatePresence, motion } from "motion/react";
 import React from "react";
 import { useTranslation } from "react-i18next";
-
-interface NavItem {
-  to: string;
-  icon: IconDefinition;
-  labelKey: string;
-  search?: Record<string, unknown>;
-}
-
-const NAV_ITEMS: NavItem[] = [
-  { to: "/metadata", icon: faBook, labelKey: "nav.metadata" },
-  { to: "/summary", icon: faChartPie, labelKey: "nav.summary" },
-  { to: "/expenses", icon: faCoins, labelKey: "nav.expenses" },
-  { to: "/travels", icon: faPlane, labelKey: "nav.trips" },
-  { to: "/investments", icon: faPiggyBank, labelKey: "nav.investments" },
-  {
-    to: "/analysis",
-    icon: faMagnifyingGlass,
-    labelKey: "nav.analysis",
-    search: { query: {} },
-  },
-  { to: "/register", icon: faTableList, labelKey: "nav.register" },
-];
 
 interface ItemLinkProps extends React.AnchorHTMLAttributes<HTMLAnchorElement> {
   icon: IconDefinition;

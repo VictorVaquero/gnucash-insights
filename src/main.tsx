@@ -16,14 +16,16 @@ import { useSetupDB } from "./hooks/useDB.tsx";
 import ErrorPage from "./layout/ErrorPage.tsx";
 import { DateRange } from "./types/domain.ts";
 
-const ReactQueryDevtools = import.meta.env.PROD
-  ? () => null // Render nothing in production
-  : React.lazy(() =>
-      // Lazy load in development
-      import("@tanstack/react-query-devtools").then((res) => ({
-        default: res.ReactQueryDevtools,
-      })),
-    );
+// On phones their floating buttons would cover the bottom bar.
+const ReactQueryDevtools =
+  import.meta.env.PROD || window.matchMedia?.("(max-width: 767px)").matches
+    ? () => null // Render nothing in production
+    : React.lazy(() =>
+        // Lazy load in development
+        import("@tanstack/react-query-devtools").then((res) => ({
+          default: res.ReactQueryDevtools,
+        })),
+      );
 
 const queryClient = new QueryClient({
   defaultOptions: {

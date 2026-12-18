@@ -53,7 +53,7 @@ test("tapping a chart data point pins the tooltip as a dismissible bottom sheet"
   const dismissButton = page.getByRole("button", { name: "Dismiss" });
   await expect(dismissButton).toBeVisible();
 
-  const bottomSheet = page.locator(".fixed.inset-x-0.bottom-0");
+  const bottomSheet = page.locator(".fixed.inset-x-0.bottom-0", { has: dismissButton });
   await expect(bottomSheet).toBeVisible();
   await expect(bottomSheet.getByRole("button", { name: "Dismiss" })).toBeVisible();
 
