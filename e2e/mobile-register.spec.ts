@@ -1,6 +1,24 @@
 import { expect, test } from "@playwright/test";
 import { guestLogin } from "./helpers";
 
+for (const path of ["register", "analysis"]) {
+  test(`the ${path} filters open in a sheet, apply and close`, async ({ page }) => {
+    await guestLogin(page);
+    await page.goto(path);
+
+    const button = page.getByRole("button", { name: /^(Filters|Filtros)/ });
+    const sheet = page.getByRole("dialog", { name: /Filters|Filtros/ });
+    await button.click();
+    await sheet.getByRole("textbox", { name: /Filter value|Valor del filtro/ }).fill("a");
+    await sheet.getByRole("button", { name: /^(Add filter|Añadir filtro)$/ }).click();
+    await sheet.getByRole("button", { name: /Done|Listo/ }).click();
+
+    await expect(sheet).toBeHidden();
+    await expect(button).toHaveText(/\(1\)/);
+    await expect(page.getByRole("list", { name: /Active filters|Filtros activos/ })).toBeVisible();
+  });
+}
+
 test("the register shows amounts without sideways scrolling and opens an entry", async ({
   page,
 }) => {

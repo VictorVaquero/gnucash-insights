@@ -85,7 +85,7 @@ export const DateRangePresets = (props: {
   }, []);
 
   return (
-    <div className={cn("flex items-center gap-1.5 flex-wrap", className)}>
+    <div className={cn("relative flex items-center gap-1.5 flex-wrap", className)}>
       {PRESETS.map((preset) => (
         <PresetButton
           key={preset.label}
@@ -95,14 +95,15 @@ export const DateRangePresets = (props: {
           label={preset.label === "allTime" ? t("summary.dateRange.allTime") : preset.label}
         />
       ))}
-      <div className="relative" ref={panelRef}>
+      {/* On phones the panel spans the whole row, so it cannot stick out of the screen. */}
+      <div className="md:relative" ref={panelRef}>
         <button type="button" onClick={toggleCustomOpen} className={chipClass(!activePreset)}>
           {!activePreset
             ? `${dateRange.from.setLocale(locale).toFormat("MMM yyyy")} – ${dateRange.to.setLocale(locale).toFormat("MMM yyyy")}`
             : t("summary.dateRange.custom")}
         </button>
         {customOpen && (
-          <div className="absolute z-10 top-[calc(100%+6px)] right-0 w-72 bg-popover border border-border rounded-lg shadow-lg p-3">
+          <div className="absolute z-10 top-[calc(100%+6px)] inset-x-0 md:left-auto md:w-72 bg-popover border border-border rounded-lg shadow-lg p-3">
             <DateRangeSlider
               min={domainFrom.toString()}
               max={domainTo.toString()}

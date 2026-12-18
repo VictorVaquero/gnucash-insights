@@ -633,5 +633,10 @@
     "placeholder": "Ir a una página o cuenta (Ctrl+K)…",
     "page": "Página",
     "none": "Sin resultados"
+  },
+  "filterSheet": {
+    "title": "Filtros",
+    "buttonCount": "Filtros ({{count}})",
+    "done": "Listo"
   }
 }

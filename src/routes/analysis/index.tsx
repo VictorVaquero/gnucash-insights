@@ -17,7 +17,9 @@ import { fullTransactionsOptions } from "@/db/queries/global";
 import { getConfig } from "@/db/utils";
 import { useBook, useDB, useDomain } from "@/hooks/useDB";
 import { FinePeriodicity } from "@/types/domain";
-import { compileSearch } from "@/common/search";
+import { compileSearch, queryChips } from "@/common/search";
+import { ActiveChip, FilterSheet } from "@/components/FilterSheet";
+import { SearchChips } from "@/components/SearchFilters";
 import { FilterBar } from "./-components/FilterBar";
 import { KpiBlock } from "./-components/KpiBlock";
 import { SelectionBar } from "./-components/SelectionBar";
@@ -164,6 +166,17 @@ const Analysis = () => {
       </div>
     );
 
+  const filterBarProps = {
+    filters,
+    onChange: setFilters,
+    domainFrom,
+    domainTo,
+    onExport: handleExport,
+    tripDesc: dbconf.tripDesc,
+  };
+  const activeCount =
+    queryChips(filters.search).length + (filters.type !== "all" ? 1 : 0) + (filters.range ? 1 : 0);
+
   return (
     <div
       className={cn(
@@ -173,14 +186,37 @@ const Analysis = () => {
       aria-busy={stale}
     >
       <h1 className="sr-only">{t("routes.analysis.title")}</h1>
-      <FilterBar
-        filters={filters}
-        onChange={setFilters}
-        domainFrom={domainFrom}
-        domainTo={domainTo}
-        onExport={handleExport}
-        tripDesc={dbconf.tripDesc}
-      />
+      {isNarrowViewport ? (
+        <div className="flex flex-col gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <FilterSheet count={activeCount}>
+              <FilterBar {...filterBarProps} className="border-0 p-0" />
+            </FilterSheet>
+            {filters.type !== "all" && (
+              <ActiveChip
+                label={t(
+                  filters.type === "EXPENSE"
+                    ? "analysis.filters.typeExpense"
+                    : "analysis.filters.typeIncome",
+                )}
+                onRemove={() => setFilters((f) => ({ ...f, type: "all" }))}
+              />
+            )}
+            {filters.range && (
+              <ActiveChip
+                label={`${filters.range.from.toISODate()} – ${filters.range.to.toISODate()}`}
+                onRemove={() => setFilters((f) => ({ ...f, range: null }))}
+              />
+            )}
+          </div>
+          <SearchChips
+            value={filters.search}
+            onChange={(search) => setFilters((f) => ({ ...f, search, field: "all" }))}
+          />
+        </div>
+      ) : (
+        <FilterBar {...filterBarProps} />
+      )}
       <SelectionBar
         selectedCount={filteredTransactions.length}
         totalCount={filteredByFilters.length}

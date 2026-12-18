@@ -21,7 +21,9 @@ import {
   type RegisterSplit,
 } from "@/common/register";
 import { formatCurrency, useIsNarrowViewport } from "@/common/utils";
-import { SearchFilters } from "@/components/SearchFilters";
+import { ActiveChip, FilterSheet } from "@/components/FilterSheet";
+import { SearchChips, SearchFilters } from "@/components/SearchFilters";
+import { queryChips } from "@/common/search";
 import { SegmentedControl } from "@/components/SegmentedControl";
 import { Card, CardContent } from "@/components/ui/card";
 import { useLocale } from "@/hooks/useLocale";
@@ -467,128 +469,162 @@ export const RegisterView = ({
 
   const showSplits = (r: RegisterRow) => mode === "detailed" || expanded.has(r.splitId);
 
+  const csvButton = (
+    <button type="button" className="inline-flex items-center gap-1 underline" onClick={exportCsv}>
+      <FontAwesomeIcon icon={faDownload} />
+      {t("register.exportCsv")}
+    </button>
+  );
+  const controls = (
+    <>
+      <div className="flex flex-wrap items-center gap-2">
+        <SegmentedControl
+          label={t("register.view")}
+          value={mode}
+          onChange={(m) => onState({ mode: m })}
+          options={[
+            { value: "simple", label: t("register.simple") },
+            { value: "detailed", label: t("register.detailed") },
+          ]}
+        />
+        <button
+          type="button"
+          className={btnCls}
+          onClick={() => onState({ newestFirst: !newestFirst })}
+        >
+          <FontAwesomeIcon icon={newestFirst ? faArrowDownWideShort : faArrowUpWideShort} />
+          {newestFirst ? t("register.newestFirst") : t("register.oldestFirst")}
+        </button>
+        <SegmentedControl
+          label={t("register.reconFilter")}
+          value={recon}
+          onChange={(v) => setFilter({ recon: v })}
+          options={[
+            { value: "all", label: t("register.recon.all") },
+            { value: "unreconciled", label: t("register.recon.unreconciled") },
+            { value: "reconciled", label: t("register.recon.reconciled") },
+          ]}
+        />
+      </div>
+      <SearchFilters
+        idPrefix="register-search"
+        value={query}
+        onChange={(q) => setFilter({ query: q })}
+      />
+      <div className="flex flex-wrap items-center gap-2">
+        {(["month", "3m", "year", "1y"] as const).map((id) => (
+          <button
+            key={id}
+            type="button"
+            className={btnCls}
+            onClick={() => setFilter(presetRange(id))}
+          >
+            {t(`register.preset.${id}`)}
+          </button>
+        ))}
+        <label className="flex items-center gap-1 text-xs text-muted-foreground">
+          {t("register.from")}
+          <input
+            type="date"
+            className={inputCls}
+            value={from}
+            onChange={(e) => setFilter({ from: e.target.value })}
+          />
+        </label>
+        <label className="flex items-center gap-1 text-xs text-muted-foreground">
+          {t("register.to")}
+          <input
+            type="date"
+            className={inputCls}
+            value={to}
+            onChange={(e) => setFilter({ to: e.target.value })}
+          />
+        </label>
+        {filtersActive && (
+          <button
+            type="button"
+            className="text-xs underline text-muted-foreground"
+            onClick={() => setFilter({ query: "", from: "", to: "", recon: "all" })}
+          >
+            {t("register.resetFilters")}
+          </button>
+        )}
+      </div>
+    </>
+  );
+  const summaryLine = (
+    <p className="text-xs text-muted-foreground">
+      <span className="mr-2 inline-flex gap-2">
+        {mode === "simple" && (
+          <button
+            type="button"
+            className="underline"
+            onClick={() =>
+              onState({
+                expanded: expanded.size ? [] : rows.map((r) => r.splitId),
+              })
+            }
+          >
+            {expanded.size ? t("register.collapseAll") : t("register.expandAll")}
+          </button>
+        )}
+        {!isNarrowViewport && csvButton}
+      </span>
+      {t("register.summary", {
+        count: rows.length,
+        total: register.length,
+        type: account?.accountType ?? "",
+      })}{" "}
+      · {t(`register.cols.${leftKey}`)}: {formatCurrency(totals.debit, locale)} ·{" "}
+      {t(`register.cols.${rightKey}`)}: {formatCurrency(totals.credit, locale)} ·{" "}
+      {opening !== null && (
+        <>
+          {t("register.opening")}:{" "}
+          <span className="font-medium tabular-nums">{formatCurrency(opening, locale)}</span>
+          {" · "}
+        </>
+      )}
+      {t("register.balance")}:{" "}
+      <span className={cn("font-medium tabular-nums", endBalance < 0 && "text-red-600")}>
+        {formatCurrency(endBalance, locale)}
+      </span>
+    </p>
+  );
+  const activeCount = queryChips(query).length + (from || to ? 1 : 0) + (recon !== "all" ? 1 : 0);
+
   return (
     <div ref={rootRef} className="flex flex-col gap-3">
-      <Card>
-        <CardContent className="flex flex-col gap-3 pt-4">
+      {isNarrowViewport ? (
+        <div className="flex flex-col gap-2">
           <div className="flex flex-wrap items-center gap-2">
-            <SegmentedControl
-              label={t("register.view")}
-              value={mode}
-              onChange={(m) => onState({ mode: m })}
-              options={[
-                { value: "simple", label: t("register.simple") },
-                { value: "detailed", label: t("register.detailed") },
-              ]}
-            />
-            <button
-              type="button"
-              className={btnCls}
-              onClick={() => onState({ newestFirst: !newestFirst })}
-            >
-              <FontAwesomeIcon icon={newestFirst ? faArrowDownWideShort : faArrowUpWideShort} />
-              {newestFirst ? t("register.newestFirst") : t("register.oldestFirst")}
-            </button>
-            <SegmentedControl
-              label={t("register.reconFilter")}
-              value={recon}
-              onChange={(v) => setFilter({ recon: v })}
-              options={[
-                { value: "all", label: t("register.recon.all") },
-                { value: "unreconciled", label: t("register.recon.unreconciled") },
-                { value: "reconciled", label: t("register.recon.reconciled") },
-              ]}
-            />
-          </div>
-          <SearchFilters
-            idPrefix="register-search"
-            value={query}
-            onChange={(q) => setFilter({ query: q })}
-          />
-          <div className="flex flex-wrap items-center gap-2">
-            {(["month", "3m", "year", "1y"] as const).map((id) => (
-              <button
-                key={id}
-                type="button"
-                className={btnCls}
-                onClick={() => setFilter(presetRange(id))}
-              >
-                {t(`register.preset.${id}`)}
-              </button>
-            ))}
-            <label className="flex items-center gap-1 text-xs text-muted-foreground">
-              {t("register.from")}
-              <input
-                type="date"
-                className={inputCls}
-                value={from}
-                onChange={(e) => setFilter({ from: e.target.value })}
+            <FilterSheet count={activeCount}>
+              {controls}
+              <p className="text-sm">{csvButton}</p>
+            </FilterSheet>
+            {(from || to) && (
+              <ActiveChip
+                label={`${from || "…"} – ${to || "…"}`}
+                onRemove={() => setFilter({ from: "", to: "" })}
               />
-            </label>
-            <label className="flex items-center gap-1 text-xs text-muted-foreground">
-              {t("register.to")}
-              <input
-                type="date"
-                className={inputCls}
-                value={to}
-                onChange={(e) => setFilter({ to: e.target.value })}
+            )}
+            {recon !== "all" && (
+              <ActiveChip
+                label={t(`register.recon.${recon}`)}
+                onRemove={() => setFilter({ recon: "all" })}
               />
-            </label>
-            {filtersActive && (
-              <button
-                type="button"
-                className="text-xs underline text-muted-foreground"
-                onClick={() => setFilter({ query: "", from: "", to: "", recon: "all" })}
-              >
-                {t("register.resetFilters")}
-              </button>
             )}
           </div>
-          <p className="text-xs text-muted-foreground">
-            <span className="mr-2 inline-flex gap-2">
-              {mode === "simple" && (
-                <button
-                  type="button"
-                  className="underline"
-                  onClick={() =>
-                    onState({
-                      expanded: expanded.size ? [] : rows.map((r) => r.splitId),
-                    })
-                  }
-                >
-                  {expanded.size ? t("register.collapseAll") : t("register.expandAll")}
-                </button>
-              )}
-              <button
-                type="button"
-                className="inline-flex items-center gap-1 underline"
-                onClick={exportCsv}
-              >
-                <FontAwesomeIcon icon={faDownload} />
-                {t("register.exportCsv")}
-              </button>
-            </span>
-            {t("register.summary", {
-              count: rows.length,
-              total: register.length,
-              type: account?.accountType ?? "",
-            })}{" "}
-            · {t(`register.cols.${leftKey}`)}: {formatCurrency(totals.debit, locale)} ·{" "}
-            {t(`register.cols.${rightKey}`)}: {formatCurrency(totals.credit, locale)} ·{" "}
-            {opening !== null && (
-              <>
-                {t("register.opening")}:{" "}
-                <span className="font-medium tabular-nums">{formatCurrency(opening, locale)}</span>
-                {" · "}
-              </>
-            )}
-            {t("register.balance")}:{" "}
-            <span className={cn("font-medium tabular-nums", endBalance < 0 && "text-red-600")}>
-              {formatCurrency(endBalance, locale)}
-            </span>
-          </p>
-        </CardContent>
-      </Card>
+          <SearchChips value={query} onChange={(q) => setFilter({ query: q })} />
+          {summaryLine}
+        </div>
+      ) : (
+        <Card>
+          <CardContent className="flex flex-col gap-3 pt-4">
+            {controls}
+            {summaryLine}
+          </CardContent>
+        </Card>
+      )}
 
       {isNarrowViewport ? (
         <RegisterList

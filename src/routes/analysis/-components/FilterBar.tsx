@@ -89,8 +89,9 @@ export const FilterBar = (props: {
   domainTo: DateTime;
   onExport: () => void;
   tripDesc: string;
+  className?: string;
 }) => {
-  const { filters, onChange, domainFrom, domainTo, onExport, tripDesc } = props;
+  const { filters, onChange, domainFrom, domainTo, onExport, tripDesc, className } = props;
   const { t } = useTranslation();
   const quickChips = buildQuickChips(tripDesc);
 
@@ -119,7 +120,7 @@ export const FilterBar = (props: {
   const dateRange: DateRange = filters.range ?? { from: domainFrom, to: domainTo };
 
   return (
-    <div className="rounded-lg border border-border p-3 flex flex-col gap-3">
+    <div className={cn("rounded-lg border border-border p-3 flex flex-col gap-3", className)}>
       <div className="flex flex-wrap items-center gap-3">
         <TypeToggle type={filters.type} onChange={handleTypeChange} />
         <DateRangePresets

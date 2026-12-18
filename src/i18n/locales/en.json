@@ -633,5 +633,10 @@
     "placeholder": "Go to a page or account (Ctrl+K)…",
     "page": "Page",
     "none": "Nothing found"
+  },
+  "filterSheet": {
+    "title": "Filters",
+    "buttonCount": "Filters ({{count}})",
+    "done": "Done"
   }
 }

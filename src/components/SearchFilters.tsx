@@ -28,6 +28,63 @@ interface Props {
   className?: string;
 }
 
+const opLabel = (o: string) => (o === "~" || o === "=" ? "" : `${o} `);
+
+/** The active search terms: click one to exclude it instead, × to drop it. */
+export const SearchChips = ({ value, onChange }: Pick<Props, "value" | "onChange">) => {
+  const { t } = useTranslation();
+  const chips = queryChips(value);
+  if (chips.length === 0) return null;
+  return (
+    <ul className="flex flex-wrap items-center gap-1.5" aria-label={t("common.filters.active")}>
+      {chips.map((c, i) => (
+        <li
+          key={`${c.raw}-${i}`}
+          className={cn(
+            "inline-flex items-center overflow-hidden rounded-full border text-xs",
+            c.negate
+              ? "border-red-300 bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300"
+              : "border-border bg-muted",
+          )}
+        >
+          <button
+            type="button"
+            title={t("common.filters.toggleExclude")}
+            className="px-2.5 py-1 hover:bg-accent/60"
+            onClick={() => onChange(toggleNegate(value, i))}
+          >
+            {c.negate && <span className="mr-1 font-semibold">{t("common.filters.not")}</span>}
+            <span className="text-muted-foreground">
+              {t(`analysis.filters.fields.${c.field}`)}:
+            </span>{" "}
+            <span className="font-medium">
+              {opLabel(c.op)}
+              {c.text}
+            </span>
+          </button>
+          <button
+            type="button"
+            aria-label={t("common.filters.remove", { filter: c.raw })}
+            className="px-1.5 py-1 hover:bg-accent/60"
+            onClick={() => onChange(removeToken(value, i))}
+          >
+            <FontAwesomeIcon icon={faXmark} />
+          </button>
+        </li>
+      ))}
+      <li>
+        <button
+          type="button"
+          className="px-1 text-xs text-muted-foreground underline"
+          onClick={() => onChange("")}
+        >
+          {t("common.filters.clear")}
+        </button>
+      </li>
+    </ul>
+  );
+};
+
 /**
  * Filter builder: pick a column, type a value and press Enter (or Add) to stack another filter.
  * Filters combine with AND; click a chip to turn it into an exclusion, and × to drop it.
@@ -47,7 +104,6 @@ export const SearchFilters = ({ value, onChange, idPrefix = "filters", className
   };
 
   const label = (f: SearchField) => t(`analysis.filters.fields.${f}`);
-  const opLabel = (o: string) => (o === "~" || o === "=" ? "" : `${o} `);
 
   return (
     <div className={cn("flex flex-col gap-2", className)}>
@@ -111,52 +167,7 @@ export const SearchFilters = ({ value, onChange, idPrefix = "filters", className
           {t("common.filters.add")}
         </button>
       </div>
-      {chips.length > 0 && (
-        <ul className="flex flex-wrap items-center gap-1.5" aria-label={t("common.filters.active")}>
-          {chips.map((c, i) => (
-            <li
-              key={`${c.raw}-${i}`}
-              className={cn(
-                "inline-flex items-center overflow-hidden rounded-full border text-xs",
-                c.negate
-                  ? "border-red-300 bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300"
-                  : "border-border bg-muted",
-              )}
-            >
-              <button
-                type="button"
-                title={t("common.filters.toggleExclude")}
-                className="px-2.5 py-1 hover:bg-accent/60"
-                onClick={() => onChange(toggleNegate(value, i))}
-              >
-                {c.negate && <span className="mr-1 font-semibold">{t("common.filters.not")}</span>}
-                <span className="text-muted-foreground">{label(c.field)}:</span>{" "}
-                <span className="font-medium">
-                  {opLabel(c.op)}
-                  {c.text}
-                </span>
-              </button>
-              <button
-                type="button"
-                aria-label={t("common.filters.remove", { filter: c.raw })}
-                className="px-1.5 py-1 hover:bg-accent/60"
-                onClick={() => onChange(removeToken(value, i))}
-              >
-                <FontAwesomeIcon icon={faXmark} />
-              </button>
-            </li>
-          ))}
-          <li>
-            <button
-              type="button"
-              className="px-1 text-xs text-muted-foreground underline"
-              onClick={() => onChange("")}
-            >
-              {t("common.filters.clear")}
-            </button>
-          </li>
-        </ul>
-      )}
+      <SearchChips value={value} onChange={onChange} />
     </div>
   );
 };
