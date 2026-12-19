@@ -14,6 +14,8 @@ import {
   YAxis,
 } from "recharts";
 
+import { ToggleLegend } from "@/components/charts/ToggleLegend";
+import { useHiddenSeries } from "@/hooks/useHiddenSeries";
 import { groupBy, netTransactionValue, sum } from "@/common/aggregate";
 import { formatCurrency, twStyles, useIsNarrowViewport } from "@/common/utils.ts";
 import { ChartKeyValue } from "@/components/charts/ChartKeyValue";
@@ -80,8 +82,6 @@ const marginMobile = { top: 24, right: 10, bottom: 0, left: 36 };
 const axisTickStyle = { fontSize: 10, fill: "currentColor" };
 const greenStyle = { color: green };
 const redStyle = { color: red };
-const greenDotStyle = { background: green };
-const redDotStyle = { background: red };
 const netStyle = (positive: boolean) => (positive ? greenStyle : redStyle);
 const barRadius: [number, number, number, number] = [4, 4, 0, 0];
 
@@ -138,24 +138,6 @@ const renderTooltipContent = (props: TooltipContentProps<number, string>) => (
   </ChartTooltip>
 );
 
-// Two series always carry a legend (dataviz mark spec) -- direct labels alone aren't enough
-// once bars can converge near the zero baseline.
-const PlotLegend = () => {
-  const { t } = useTranslation();
-  return (
-    <div className="pointer-events-none absolute top-1 left-2 flex items-center gap-3 text-xs text-muted-foreground">
-      <span className="flex items-center gap-1.5">
-        <span className="size-2 rounded-full" style={greenDotStyle} />
-        {t("analysis.chart.income")}
-      </span>
-      <span className="flex items-center gap-1.5">
-        <span className="size-2 rounded-full" style={redDotStyle} />
-        {t("analysis.chart.expense")}
-      </span>
-    </div>
-  );
-};
-
 export const TransactsPlot = ({
   data,
   periodicity,
@@ -176,6 +158,8 @@ export const TransactsPlot = ({
   const { locale } = useLocale();
   const margin = isNarrowViewport ? marginMobile : marginDesktop;
   const format = PERIOD_FORMATS[periodicity];
+  const { t } = useTranslation();
+  const { hidden, toggle } = useHiddenSeries();
 
   const chartData: ChartRow[] = useMemo(() => {
     const grouped = groupBy(data, (d) => d.datePosted.toFormat(format));
@@ -267,89 +251,104 @@ export const TransactsPlot = ({
   );
 
   return (
-    <div
-      ref={containerRef}
-      className={cn(
-        "relative w-full h-64 md:h-full touch-none",
-        onPeriodSelect && "cursor-pointer",
-      )}
-    >
-      <PlotLegend />
-      {latest && (
-        <ChartKeyValue
-          label={latest.dateLabel}
-          value={
-            <span style={netStyle(latest.net >= 0)}>
-              {formatCurrency(latest.net, locale, { compact: true })}
-            </span>
-          }
-        />
-      )}
-      <ResponsiveContainer width="100%" height="100%">
-        <ComposedChart data={rows} margin={margin}>
-          <CartesianGrid strokeOpacity={0.1} vertical={false} />
-          {scrubbedPoint && (
-            <ReferenceLine
-              x={scrubbedPoint.dateLabel}
-              position="middle"
-              stroke="var(--color-border)"
-              strokeDasharray="3 3"
-              ifOverflow="extendDomain"
+    <div className="flex w-full flex-col md:h-full">
+      {/* Outside the chart box, which captures the pointer for scrubbing. */}
+      <ToggleLegend
+        className="justify-start"
+        items={[
+          { key: "income", label: t("analysis.chart.income"), color: green },
+          { key: "expense", label: t("analysis.chart.expense"), color: red },
+        ]}
+        hidden={hidden}
+        onToggle={toggle}
+      />
+      <div
+        ref={containerRef}
+        className={cn(
+          "relative w-full h-64 md:h-auto md:min-h-0 md:flex-1 touch-none",
+          onPeriodSelect && "cursor-pointer",
+        )}
+      >
+        {latest && (
+          <ChartKeyValue
+            label={latest.dateLabel}
+            value={
+              <span style={netStyle(latest.net >= 0)}>
+                {formatCurrency(latest.net, locale, { compact: true })}
+              </span>
+            }
+          />
+        )}
+        <ResponsiveContainer width="100%" height="100%">
+          <ComposedChart data={rows} margin={margin}>
+            <CartesianGrid strokeOpacity={0.1} vertical={false} />
+            {scrubbedPoint && (
+              <ReferenceLine
+                x={scrubbedPoint.dateLabel}
+                position="middle"
+                stroke="var(--color-border)"
+                strokeDasharray="3 3"
+                ifOverflow="extendDomain"
+              />
+            )}
+            <ReferenceLine y={0} stroke="var(--color-border)" />
+            <XAxis
+              dataKey="dateLabel"
+              tick={axisTickStyle}
+              className="text-gray-500"
+              tickLine={false}
             />
-          )}
-          <ReferenceLine y={0} stroke="var(--color-border)" />
-          <XAxis
-            dataKey="dateLabel"
-            tick={axisTickStyle}
-            className="text-gray-500"
-            tickLine={false}
-          />
-          <YAxis
-            tick={axisTickStyle}
-            className="text-gray-500"
-            tickLine={false}
-            tickFormatter={yTickFormatter}
-            width={margin.left}
-          />
-          <RechartsTooltip content={renderTooltipContent} />
-          <Bar
-            dataKey="income"
-            fill={green}
-            radius={barRadius}
-            maxBarSize={24}
-            isAnimationActive={false}
-          />
-          <Bar
-            dataKey="expense"
-            fill={red}
-            radius={barRadius}
-            maxBarSize={24}
-            isAnimationActive={false}
-          />
-          {compare && (
-            <Line
-              dataKey="prevIncome"
-              stroke={green}
-              strokeDasharray="4 3"
-              strokeWidth={1.5}
-              dot={false}
-              connectNulls
+            <YAxis
+              tick={axisTickStyle}
+              className="text-gray-500"
+              tickLine={false}
+              tickFormatter={yTickFormatter}
+              width={margin.left}
+            />
+            <RechartsTooltip content={renderTooltipContent} />
+            <Bar
+              dataKey="income"
+              hide={hidden.has("income")}
+              fill={green}
+              radius={barRadius}
+              maxBarSize={24}
               isAnimationActive={false}
             />
-          )}
-          {compare && (
-            <Line
-              dataKey="prevExpense"
-              stroke={red}
-              strokeDasharray="4 3"
-              strokeWidth={1.5}
-              dot={false}
-              connectNulls
+            <Bar
+              dataKey="expense"
+              hide={hidden.has("expense")}
+              fill={red}
+              radius={barRadius}
+              maxBarSize={24}
               isAnimationActive={false}
             />
-          )}
-        </ComposedChart>
-      </ResponsiveContainer>
+            {compare && (
+              <Line
+                dataKey="prevIncome"
+                hide={hidden.has("income")}
+                stroke={green}
+                strokeDasharray="4 3"
+                strokeWidth={1.5}
+                dot={false}
+                connectNulls
+                isAnimationActive={false}
+              />
+            )}
+            {compare && (
+              <Line
+                dataKey="prevExpense"
+                hide={hidden.has("expense")}
+                stroke={red}
+                strokeDasharray="4 3"
+                strokeWidth={1.5}
+                dot={false}
+                connectNulls
+                isAnimationActive={false}
+              />
+            )}
+          </ComposedChart>
+        </ResponsiveContainer>
+      </div>
     </div>
   );
 };

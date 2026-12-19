@@ -258,12 +258,55 @@
       "avg": "{{amount}} de media"
     },
     "largest": {
-      "title": "Mayores compras"
+      "title": "Mayores compras",
+      "withRecurring": "Incluir recurrentes",
+      "repeated_one": "{{count}} cargo · {{total}} en total",
+      "repeated_other": "{{count}} cargos con este nombre · {{total}} en total"
     },
     "weekday": {
       "title": "Gasto por día de la semana",
       "subtitle": "Media gastada cada día, últimos 12 meses",
       "average": "Media"
+    },
+    "period": {
+      "title": "Por periodo",
+      "previous": "Periodo anterior",
+      "next": "Periodo siguiente",
+      "unfinished": "en curso",
+      "quarter": "T{{quarter}} {{year}}",
+      "samePart": "la misma parte de {{period}}"
+    },
+    "treemap": {
+      "title": "En qué se va el dinero",
+      "vs": "frente a {{period}}",
+      "path": "Nivel del mapa de gastos",
+      "all": "Todas las categorías",
+      "hint": "pulsa un rectángulo para ver el detalle",
+      "empty": "No hay gastos en este periodo.",
+      "list": "Gasto por partida",
+      "unnamed": "Sin descripción"
+    },
+    "recurring": {
+      "title": "Gastos recurrentes",
+      "paid": "Cobrado en el periodo",
+      "share": "Del gasto del periodo",
+      "monthly": "Equivalente al mes",
+      "annual": "Coste anual",
+      "table": "Detalle de gastos recurrentes",
+      "name": "Concepto",
+      "every": "Frecuencia",
+      "inPeriod": "En el periodo",
+      "perMonth": "Al mes",
+      "perYear": "Al año",
+      "next": "Próximo",
+      "stopped": "Sin cobros",
+      "priceChange": "Cambio del último cargo frente al habitual",
+      "cadence": {
+        "1": "Mensual",
+        "3": "Trimestral",
+        "6": "Semestral",
+        "12": "Anual"
+      }
     }
   },
   "travel": {
@@ -663,5 +706,10 @@
     "RECEIVABLE": "Por cobrar",
     "STOCK": "Acciones",
     "TRADING": "Cambio"
+  },
+  "charts": {
+    "legend": "Series",
+    "toggle": "Pulsa para ocultar o mostrar",
+    "showAll": "Mostrar todo"
   }
 }

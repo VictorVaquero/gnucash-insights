@@ -1,3 +1,5 @@
+import { ToggleLegend } from "@/components/charts/ToggleLegend";
+import { useHiddenSeries } from "@/hooks/useHiddenSeries";
 import { InvestmentsPageContextProvider } from "@/routes/investments/-investmentsPageContext";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
@@ -32,6 +34,7 @@ const ForecastPlotInner = () => {
   const actualName = t("forecast.actual");
   const expectedName = t("forecast.expected");
   const bandName = t("forecast.range");
+  const { hidden, toggle } = useHiddenSeries();
 
   const rows = useMemo(() => {
     const last = months[months.length - 1];
@@ -95,6 +98,7 @@ const ForecastPlotInner = () => {
             />
             <Area
               dataKey="band"
+              hide={hidden.has(bandName)}
               name={bandName}
               stroke="none"
               fill="var(--color-sky-500)"
@@ -104,6 +108,7 @@ const ForecastPlotInner = () => {
             />
             <Line
               dataKey={actualName}
+              hide={hidden.has(actualName)}
               stroke="var(--brand)"
               strokeWidth={2}
               dot={false}
@@ -111,6 +116,7 @@ const ForecastPlotInner = () => {
             />
             <Line
               dataKey={expectedName}
+              hide={hidden.has(expectedName)}
               stroke="var(--color-sky-500)"
               strokeWidth={2}
               strokeDasharray="5 4"
@@ -119,6 +125,7 @@ const ForecastPlotInner = () => {
             />
             <Line
               dataKey={withMarketName}
+              hide={hidden.has(withMarketName)}
               stroke="var(--color-emerald-500)"
               strokeWidth={2}
               strokeDasharray="2 4"
@@ -128,6 +135,16 @@ const ForecastPlotInner = () => {
           </ComposedChart>
         </ResponsiveContainer>
       </div>
+      <ToggleLegend
+        items={[
+          { key: actualName, label: actualName, color: "var(--brand)" },
+          { key: expectedName, label: expectedName, color: "var(--color-sky-500)" },
+          { key: withMarketName, label: withMarketName, color: "var(--color-emerald-500)" },
+          { key: bandName, label: bandName, color: "var(--color-sky-200)" },
+        ]}
+        hidden={hidden}
+        onToggle={toggle}
+      />
     </div>
   );
 };

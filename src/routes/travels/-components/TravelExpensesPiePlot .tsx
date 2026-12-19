@@ -9,6 +9,8 @@ import {
   Tooltip as RechartsTooltip,
   TooltipContentProps,
 } from "recharts";
+import { useHiddenSeries } from "@/hooks/useHiddenSeries";
+import { cn } from "@/lib/utils";
 import { BarLoader } from "@/components/ui/BarLoader";
 
 import { sum } from "@/common/aggregate";
@@ -88,15 +90,20 @@ const DrawTravelExpensesPiePlot = (props: { data: Data[] }) => {
   const { t } = useTranslation();
   const defaultAccount = t("summary.plots.others");
   const sortedData = useMemo(() => [...props.data].sort(orderyf), [props.data]);
-  const sumTotal = useMemo(() => sum(sortedData, yf), [sortedData]);
+  const { hidden, toggle } = useHiddenSeries();
+  const shownData = useMemo(
+    () => sortedData.filter((d) => !hidden.has(gf(d))),
+    [sortedData, hidden],
+  );
+  const sumTotal = useMemo(() => sum(shownData, yf), [shownData]);
 
   // Same scrubber-adjacent deviation as MonthDetailedExpensesPiePlot: a horizontal drag
   // cycles through wedges by draw-order index rather than tracking a literal x position,
   // since a pie has no linear axis (see chart-component-contract.md's non-goal on
   // pixel-identical behavior).
   const containerRef = useRef<HTMLDivElement>(null);
-  const { activeIndex } = useChartScrubber(containerRef, { length: sortedData.length });
-  const scrubbed = activeIndex != null ? sortedData[activeIndex] : undefined;
+  const { activeIndex } = useChartScrubber(containerRef, { length: shownData.length });
+  const scrubbed = activeIndex != null ? shownData[activeIndex] : undefined;
 
   const renderTooltipContent = useCallback(
     (p: TooltipContentProps<number, string>) => (
@@ -127,7 +134,7 @@ const DrawTravelExpensesPiePlot = (props: { data: Data[] }) => {
           <PieChart>
             <RechartsTooltip content={renderTooltipContent} />
             <Pie
-              data={sortedData}
+              data={shownData}
               dataKey="value"
               nameKey="key"
               innerRadius="55%"
@@ -137,7 +144,7 @@ const DrawTravelExpensesPiePlot = (props: { data: Data[] }) => {
               strokeWidth={1.5}
               isAnimationActive={false}
             >
-              {sortedData.map((d, i) => (
+              {shownData.map((d, i) => (
                 <Cell
                   key={gf(d)}
                   fill={color_f(d, defaultAccount)}
@@ -155,15 +162,30 @@ const DrawTravelExpensesPiePlot = (props: { data: Data[] }) => {
         className="flex max-h-20 shrink-0 flex-wrap justify-center gap-x-4 gap-y-1 overflow-y-auto text-xs"
       >
         {[...sortedData].reverse().map((d) => (
-          <li key={gf(d)} className="flex items-center gap-1.5">
-            <span
-              className="size-2 shrink-0 rounded-full"
-              style={{ backgroundColor: color_f(d, defaultAccount) }}
-            />
-            <span>{namef(d)}</span>
-            <span className="tabular-nums text-muted-foreground">
-              {formatNumber((yf(d) / sumTotal) * 100, locale, { digits: 0 })}%
-            </span>
+          <li key={gf(d)}>
+            <button
+              type="button"
+              aria-pressed={!hidden.has(gf(d))}
+              title={t("charts.toggle")}
+              onClick={() => toggle(gf(d))}
+              className={cn(
+                "flex min-h-6 cursor-pointer items-center gap-1.5 rounded px-1 hover:bg-accent",
+                hidden.has(gf(d)) && "text-muted-foreground line-through",
+              )}
+            >
+              <span
+                className="size-2 shrink-0 rounded-full"
+                style={{
+                  backgroundColor: hidden.has(gf(d)) ? "transparent" : color_f(d, defaultAccount),
+                }}
+              />
+              <span>{namef(d)}</span>
+              {!hidden.has(gf(d)) && (
+                <span className="tabular-nums text-muted-foreground">
+                  {formatNumber((yf(d) / sumTotal) * 100, locale, { digits: 0 })}%
+                </span>
+              )}
+            </button>
           </li>
         ))}
       </ul>

@@ -70,6 +70,7 @@ export const useExpenseTx = () => {
         categoryId: category.id,
         categoryName: category.name || row.accountName,
         description: row.description ?? "",
+        notes: row.slNotes ?? "",
       });
     }
     return out;

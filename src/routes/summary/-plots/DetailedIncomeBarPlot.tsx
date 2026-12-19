@@ -2,10 +2,13 @@ import { useQuery } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
+import { ToggleLegend } from "@/components/charts/ToggleLegend";
+import { useHiddenSeries } from "@/hooks/useHiddenSeries";
 import { groupBy, rollup, sum } from "@/common/aggregate";
 import { outlierDomain } from "@/common/chartDomain";
 import { formatCurrency } from "@/common/utils";
 import { BarChart } from "@/components/charts/BarPlot";
+import { AvailableChartColors } from "@/components/charts/utils";
 import { BarLoader } from "@/components/ui/BarLoader";
 import { useAuth } from "@/contexts/useAuthContext";
 import { AccountsData, accountsOptions } from "@/db/queries/global";
@@ -84,6 +87,7 @@ export const DetailedIncomeBarPlot = () => {
   const { locale } = useLocale();
   const { t } = useTranslation();
   const otherAccountLabel = t("summary.plots.otherAccount");
+  const { hidden, toggle } = useHiddenSeries();
 
   const { data: transactData } = useQuery(
     transactByAccountOptions({
@@ -125,17 +129,9 @@ export const DetailedIncomeBarPlot = () => {
       db,
       bookId,
       accountIds: [dbconfig.income],
-      select: useCallback(
-        (accounts: AccountsData) => {
-          if (keys) {
-            const keyNames = keys.map(
-              (k) => accounts.find((a) => a.id == k)?.name ?? otherAccountLabel,
-            );
-            return keyNames;
-          }
-        },
-        [keys, otherAccountLabel],
-      ),
+      // The React Compiler memoizes this; a manual useCallback here is one it cannot preserve.
+      select: (accounts: AccountsData) =>
+        keys?.map((k) => accounts.find((a) => a.id == k)?.name ?? otherAccountLabel),
     }),
   );
 
@@ -152,21 +148,38 @@ export const DetailedIncomeBarPlot = () => {
     );
   }
 
+  // Colours go with the source, not its position among the visible ones.
+  const sources = [...new Set(keyNames)].map((name, i) => ({
+    name,
+    color: AvailableChartColors[i % AvailableChartColors.length],
+  }));
+  const visible = sources.filter((s) => !hidden.has(s.name));
   const [, cap] = outlierDomain(
-    data.map((row) => keyNames.reduce((sum, key) => sum + Number(row[key] ?? 0), 0)),
+    data.map((row) => visible.reduce((sum, s) => sum + Number(row[s.name] ?? 0), 0)),
   );
 
   return (
     <div className="h-full flex flex-col [&_text]:text-[10px]">
       <BarChart
+        className="min-h-0 flex-1"
         type="stacked"
         data={data}
         index="dateLabel"
-        categories={keyNames}
+        categories={visible.map((s) => s.name)}
+        colors={visible.map((s) => s.color)}
         showLegend={false}
         yAxisWidth={56}
         maxValue={typeof cap === "number" ? cap : undefined}
         valueFormatter={valueFormatter}
+      />
+      <ToggleLegend
+        items={sources.map((s) => ({
+          key: s.name,
+          label: s.name,
+          color: `var(--color-${s.color}-500)`,
+        }))}
+        hidden={hidden}
+        onToggle={toggle}
       />
     </div>
   );

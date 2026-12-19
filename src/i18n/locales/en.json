@@ -258,12 +258,55 @@
       "avg": "{{amount}} avg"
     },
     "largest": {
-      "title": "Biggest purchases"
+      "title": "Biggest purchases",
+      "withRecurring": "Include recurring",
+      "repeated_one": "{{count}} charge · {{total}} in total",
+      "repeated_other": "{{count}} charges with this name · {{total}} in total"
     },
     "weekday": {
       "title": "Spending by weekday",
       "subtitle": "Average spent on each day, last 12 months",
       "average": "Average"
+    },
+    "period": {
+      "title": "By period",
+      "previous": "Previous period",
+      "next": "Next period",
+      "unfinished": "in progress",
+      "quarter": "Q{{quarter}} {{year}}",
+      "samePart": "the same part of {{period}}"
+    },
+    "treemap": {
+      "title": "Where the money goes",
+      "vs": "vs {{period}}",
+      "path": "Spending map level",
+      "all": "All categories",
+      "hint": "select a rectangle for detail",
+      "empty": "No spending in this period.",
+      "list": "Spending by entry",
+      "unnamed": "No description"
+    },
+    "recurring": {
+      "title": "Recurring expenses",
+      "paid": "Charged in period",
+      "share": "Of period spending",
+      "monthly": "Monthly equivalent",
+      "annual": "Yearly cost",
+      "table": "Recurring expense detail",
+      "name": "Name",
+      "every": "Frequency",
+      "inPeriod": "In period",
+      "perMonth": "A month",
+      "perYear": "A year",
+      "next": "Next",
+      "stopped": "No longer charged",
+      "priceChange": "Latest charge against the usual one",
+      "cadence": {
+        "1": "Monthly",
+        "3": "Quarterly",
+        "6": "Half-yearly",
+        "12": "Yearly"
+      }
     }
   },
   "travel": {
@@ -663,5 +706,10 @@
     "RECEIVABLE": "Receivable",
     "STOCK": "Stock",
     "TRADING": "Trading"
+  },
+  "charts": {
+    "legend": "Series",
+    "toggle": "Click to hide or show",
+    "showAll": "Show all"
   }
 }

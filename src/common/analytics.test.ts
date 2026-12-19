@@ -6,7 +6,7 @@ import {
   detectRecurring,
   fixedVsVariable,
   forecastNetWorth,
-  largestTransactions,
+  largestPurchases,
   lastMonths,
   marketGrowth,
   monthRange,
@@ -65,6 +65,41 @@ describe("categoryTrends", () => {
     expect(food.spark).toHaveLength(12);
     expect(fun.changePct).toBeNull(); // nothing to compare against
     expect(fun.avgMonthly).toBe(50);
+  });
+});
+
+describe("detectRecurring cadences", () => {
+  const bill = (months: string[], amount: number) =>
+    months.map((month) => tx({ month, amount, description: "Insurance" }));
+
+  it("annualises a quarterly bill by four charges, not twelve", () => {
+    const months = ["2025-09", "2025-12", "2026-03", "2026-06"];
+    const [item] = detectRecurring(bill(months, 90), "2026-06");
+    expect(item.cadence).toBe(3);
+    expect(item.annualCost).toBe(360);
+    expect(item.nextDue).toBe("2026-09");
+  });
+
+  it("finds a yearly bill from two charges a year apart", () => {
+    const [item] = detectRecurring(bill(["2025-03", "2026-03"], 300), "2026-06");
+    expect(item.cadence).toBe(12);
+    expect(item.annualCost).toBe(300);
+    expect(item.active).toBe(true);
+  });
+});
+
+describe("largestPurchases", () => {
+  it("lists a repeated name once and can leave bills out", () => {
+    const txs = [
+      tx({ month: "2026-01", amount: 800, description: "Rent" }),
+      tx({ month: "2026-02", amount: 800, description: "Rent" }),
+      tx({ month: "2026-02", amount: 100, description: "Shoes" }),
+    ];
+    expect(largestPurchases(txs).map((p) => [p.description, p.times])).toEqual([
+      ["Rent", 2],
+      ["Shoes", 1],
+    ]);
+    expect(largestPurchases(txs, { exclude: new Set(["rent"]) })).toHaveLength(1);
   });
 });
 
@@ -175,9 +210,6 @@ describe("payees and biggest purchases", () => {
     expect(payees.map((p) => p.key)).toEqual(["tv", "bar pepe"]);
     expect(payees[1]).toMatchObject({ total: 80, count: 2, average: 40 });
   });
-  it("lists the largest single purchases", () => {
-    expect(largestTransactions(txs, 2).map((t) => t.amount)).toEqual([500, 50]);
-  });
 });
 
 describe("weekdays", () => {
@@ -226,6 +258,25 @@ describe("rollingAverage", () => {
 });
 
 describe("categoryStack", () => {
+  it("leaves hidden categories out without reassigning the series", () => {
+    const all = categoryStack(txs, "2024-01", "2024-02", "monthly", 2, "Other");
+    const [biggest] = all.keys;
+    const s = categoryStack(
+      txs,
+      "2024-01",
+      "2024-02",
+      "monthly",
+      2,
+      "Other",
+      (v) => v,
+      new Set([biggest]),
+    );
+    expect(s.keys).toEqual(all.keys);
+    expect(s.rows.every((row) => row[biggest] === 0)).toBe(true);
+    expect(s.ranking.find((r) => r.name === biggest)).toMatchObject({ hidden: true, share: 0 });
+    expect(s.total).toBeCloseTo(all.total - all.ranking[0].value);
+  });
+
   const txs = [
     tx({ month: "2024-01", amount: 100, categoryName: "Food" }),
     tx({ month: "2024-02", amount: 50, categoryName: "Food" }),

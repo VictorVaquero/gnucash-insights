@@ -6,7 +6,6 @@ import {
   detectAnomalies,
   detectRecurring,
   fixedVsVariable,
-  largestTransactions,
   lastMonths,
   normalizeDescription,
   shiftMonth,
@@ -64,7 +63,6 @@ export const useExpenseAnalytics = () => {
       fixedVariable,
       anomalies: detectAnomalies(txs, end),
       payees: topPayees(recent, 12),
-      largest: largestTransactions(recent, 8),
       weekdays: weekdayStats(recent, `${startOfWindow}-01`, lastDay),
       last12,
       fixed12,
@@ -78,7 +76,7 @@ export const useExpenseAnalytics = () => {
     };
   }, [txs, end]);
 
-  return { analytics, isLoading };
+  return { analytics, txs, isLoading };
 };
 
 export type ExpenseAnalytics = NonNullable<ReturnType<typeof useExpenseAnalytics>["analytics"]>;

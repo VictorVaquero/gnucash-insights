@@ -1,3 +1,5 @@
+import { ToggleLegend } from "@/components/charts/ToggleLegend";
+import { useHiddenSeries } from "@/hooks/useHiddenSeries";
 import { BarLoader } from "@/components/ui/BarLoader";
 import { DateTime } from "luxon";
 import { useCallback, useMemo, useRef } from "react";
@@ -115,11 +117,15 @@ const DrawMonthlyAccountsPlot = ({ data, accounts }: { data: Data[]; accounts: A
     );
   }, [data]);
 
+  const { hidden, toggle } = useHiddenSeries();
+  // Accounts that never held anything in this range have no line, so no legend entry either.
+  const listed = accounts.filter((a) => data.some((d) => d.accountId === a.id && d.value !== 0));
+
   const latestTotal = useMemo(() => {
     const latest = chartData[chartData.length - 1];
     if (!latest) return 0;
-    return accounts.reduce((acc, a) => acc + (Number(latest[a.id]) || 0), 0);
-  }, [chartData, accounts]);
+    return accounts.reduce((acc, a) => acc + (hidden.has(a.id) ? 0 : Number(latest[a.id]) || 0), 0);
+  }, [chartData, accounts, hidden]);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const { activeIndex } = useChartScrubber(containerRef, {
@@ -134,52 +140,63 @@ const DrawMonthlyAccountsPlot = ({ data, accounts }: { data: Data[]; accounts: A
   );
 
   return (
-    <div ref={containerRef} className="relative w-full h-64 md:h-full touch-none">
-      <ChartKeyValue
-        label={t("summary.plots.latestTotal")}
-        value={formatCurrency(latestTotal, locale, { compact: true })}
+    <div className="flex w-full flex-col md:h-full">
+      <div
+        ref={containerRef}
+        className="relative h-64 w-full touch-none md:h-auto md:min-h-0 md:flex-1"
+      >
+        <ChartKeyValue
+          label={t("summary.plots.latestTotal")}
+          value={formatCurrency(latestTotal, locale, { compact: true })}
+        />
+        <ResponsiveContainer width="100%" height="100%">
+          <LineChart data={chartData} margin={margin}>
+            <CartesianGrid strokeOpacity={0.1} vertical={false} />
+            {scrubbedPoint && (
+              <ReferenceLine
+                x={scrubbedPoint.dateLabel}
+                stroke="var(--color-border)"
+                strokeDasharray="3 3"
+                ifOverflow="extendDomain"
+              />
+            )}
+            <XAxis
+              dataKey="dateLabel"
+              tick={axisTickStyle}
+              className="text-gray-500"
+              tickLine={false}
+            />
+            <YAxis
+              tick={axisTickStyle}
+              className="text-gray-500"
+              tickLine={false}
+              tickFormatter={yTickFormatter}
+              width={margin.left}
+            />
+            <RechartsTooltip content={renderTooltipContent} />
+            {accounts.map((s) => (
+              <Line
+                key={s.id}
+                type="linear"
+                dataKey={s.id}
+                hide={hidden.has(s.id)}
+                name={s.name}
+                stroke={getRandomColor(s.id)}
+                strokeWidth={1.5}
+                dot={false}
+                activeDot={activeDots.get(s.id)}
+                connectNulls
+                isAnimationActive={false}
+              />
+            ))}
+          </LineChart>
+        </ResponsiveContainer>
+      </div>
+      <ToggleLegend
+        items={listed.map((a) => ({ key: a.id, label: a.name, color: getRandomColor(a.id) }))}
+        hidden={hidden}
+        onToggle={toggle}
       />
-      <ResponsiveContainer width="100%" height="100%">
-        <LineChart data={chartData} margin={margin}>
-          <CartesianGrid strokeOpacity={0.1} vertical={false} />
-          {scrubbedPoint && (
-            <ReferenceLine
-              x={scrubbedPoint.dateLabel}
-              stroke="var(--color-border)"
-              strokeDasharray="3 3"
-              ifOverflow="extendDomain"
-            />
-          )}
-          <XAxis
-            dataKey="dateLabel"
-            tick={axisTickStyle}
-            className="text-gray-500"
-            tickLine={false}
-          />
-          <YAxis
-            tick={axisTickStyle}
-            className="text-gray-500"
-            tickLine={false}
-            tickFormatter={yTickFormatter}
-            width={margin.left}
-          />
-          <RechartsTooltip content={renderTooltipContent} />
-          {accounts.map((s) => (
-            <Line
-              key={s.id}
-              type="linear"
-              dataKey={s.id}
-              name={s.name}
-              stroke={getRandomColor(s.id)}
-              strokeWidth={1.5}
-              dot={false}
-              activeDot={activeDots.get(s.id)}
-              connectNulls
-              isAnimationActive={false}
-            />
-          ))}
-        </LineChart>
-      </ResponsiveContainer>
     </div>
   );
 };

@@ -1,16 +1,9 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Legend,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
+import { ToggleLegend } from "@/components/charts/ToggleLegend";
+import { useHiddenSeries } from "@/hooks/useHiddenSeries";
 import type { FixedVariableMonth } from "@/common/analytics";
 import { formatCurrency, formatNumber } from "@/common/utils";
 import { SimpleTooltip } from "@/components/charts/SimpleTooltip";
@@ -48,6 +41,7 @@ export const FixedVariablePlot = (props: {
   const fixedName = t("expenses.fixedVariable.fixed");
   const variableName = t("expenses.fixedVariable.variable");
   const money = (v: number) => formatCurrency(v, locale, { digits: 0 });
+  const { hidden, toggle } = useHiddenSeries();
 
   return (
     <Card className={cn("flex flex-col", props.className)}>
@@ -79,12 +73,30 @@ export const FixedVariablePlot = (props: {
                 cursor={{ fill: "currentColor", fillOpacity: 0.06 }}
                 content={(p) => <SimpleTooltip {...p} format={money} total />}
               />
-              <Legend wrapperStyle={{ fontSize: 11 }} />
-              <Bar dataKey={fixedName} stackId="s" fill={FIXED_COLOR} />
-              <Bar dataKey={variableName} stackId="s" fill={VARIABLE_COLOR} radius={[2, 2, 0, 0]} />
+              <Bar
+                dataKey={fixedName}
+                hide={hidden.has(fixedName)}
+                stackId="s"
+                fill={FIXED_COLOR}
+              />
+              <Bar
+                dataKey={variableName}
+                hide={hidden.has(variableName)}
+                stackId="s"
+                fill={VARIABLE_COLOR}
+                radius={[2, 2, 0, 0]}
+              />
             </BarChart>
           </ResponsiveContainer>
         </div>
+        <ToggleLegend
+          items={[
+            { key: fixedName, label: fixedName, color: FIXED_COLOR },
+            { key: variableName, label: variableName, color: VARIABLE_COLOR },
+          ]}
+          hidden={hidden}
+          onToggle={toggle}
+        />
       </CardContent>
     </Card>
   );

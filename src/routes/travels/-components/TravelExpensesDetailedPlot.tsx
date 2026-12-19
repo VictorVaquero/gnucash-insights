@@ -11,6 +11,8 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { ToggleLegend } from "@/components/charts/ToggleLegend";
+import { useHiddenSeries } from "@/hooks/useHiddenSeries";
 import { BarLoader } from "@/components/ui/BarLoader";
 
 import { formatCurrency, useIsNarrowViewport } from "@/common/utils.ts";
@@ -76,6 +78,7 @@ const DrawTravelExpensesPlot = (props: { data: Data[] }) => {
   const margin = isNarrowViewport ? marginMobile : marginDesktop;
 
   const names = useMemo(() => Array.from(new Set(props.data.map(gf))), [props.data]);
+  const { hidden, toggle } = useHiddenSeries();
 
   const chartData: ChartRow[] = useMemo(() => {
     const byDate = new Map<string, ChartRow>();
@@ -103,47 +106,58 @@ const DrawTravelExpensesPlot = (props: { data: Data[] }) => {
   );
 
   return (
-    <div ref={containerRef} className="relative w-full h-64 md:h-full touch-none">
-      <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={chartData} margin={margin}>
-          <CartesianGrid strokeOpacity={0.1} vertical={false} />
-          {scrubbedPoint && (
-            <ReferenceLine
-              x={scrubbedPoint.dateLabel}
-              position="middle"
-              stroke="var(--color-border)"
-              strokeDasharray="3 3"
-              ifOverflow="extendDomain"
+    <div className="flex w-full flex-col md:h-full">
+      <div
+        ref={containerRef}
+        className="relative h-64 w-full touch-none md:h-auto md:min-h-0 md:flex-1"
+      >
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart data={chartData} margin={margin}>
+            <CartesianGrid strokeOpacity={0.1} vertical={false} />
+            {scrubbedPoint && (
+              <ReferenceLine
+                x={scrubbedPoint.dateLabel}
+                position="middle"
+                stroke="var(--color-border)"
+                strokeDasharray="3 3"
+                ifOverflow="extendDomain"
+              />
+            )}
+            <XAxis
+              dataKey="dateLabel"
+              tick={axisTickStyle}
+              className="text-gray-500"
+              tickLine={false}
             />
-          )}
-          <XAxis
-            dataKey="dateLabel"
-            tick={axisTickStyle}
-            className="text-gray-500"
-            tickLine={false}
-          />
-          <YAxis
-            tick={axisTickStyle}
-            className="text-gray-500"
-            tickLine={false}
-            tickFormatter={yTickFormatter}
-            width={margin.left}
-          />
-          <RechartsTooltip content={renderTooltipContent} />
-          {names.map((name) => (
-            <Bar
-              key={name}
-              dataKey={name}
-              stackId="travel"
-              fill={getColor(name)}
-              fillOpacity={0.4}
-              stroke={getColor(name)}
-              strokeWidth={1.5}
-              isAnimationActive={false}
+            <YAxis
+              tick={axisTickStyle}
+              className="text-gray-500"
+              tickLine={false}
+              tickFormatter={yTickFormatter}
+              width={margin.left}
             />
-          ))}
-        </BarChart>
-      </ResponsiveContainer>
+            <RechartsTooltip content={renderTooltipContent} />
+            {names.map((name) => (
+              <Bar
+                key={name}
+                dataKey={name}
+                hide={hidden.has(name)}
+                stackId="travel"
+                fill={getColor(name)}
+                fillOpacity={0.4}
+                stroke={getColor(name)}
+                strokeWidth={1.5}
+                isAnimationActive={false}
+              />
+            ))}
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+      <ToggleLegend
+        items={names.map((name) => ({ key: name, label: name, color: getColor(name) }))}
+        hidden={hidden}
+        onToggle={toggle}
+      />
     </div>
   );
 };

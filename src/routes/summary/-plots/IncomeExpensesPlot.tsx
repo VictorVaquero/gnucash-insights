@@ -1,3 +1,5 @@
+import { ToggleLegend } from "@/components/charts/ToggleLegend";
+import { useHiddenSeries } from "@/hooks/useHiddenSeries";
 import { BarLoader } from "@/components/ui/BarLoader";
 import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -60,7 +62,10 @@ const greenStyle = { color: getColor("g") };
 const redStyle = { color: getColor("r") };
 const netStyle = (positive: boolean) => (positive ? greenStyle : redStyle);
 
-const ChartTooltipContent = ({ payload }: Pick<TooltipContentProps<number, string>, "payload">) => {
+const ChartTooltipContent = ({
+  payload,
+  hidden,
+}: Pick<TooltipContentProps<number, string>, "payload"> & { hidden: ReadonlySet<string> }) => {
   const d = payload[0].payload as ChartRow;
   const { locale } = useLocale();
   const { t } = useTranslation();
@@ -87,16 +92,10 @@ const ChartTooltipContent = ({ payload }: Pick<TooltipContentProps<number, strin
           value: money(d.net),
           color: netStyle(d.net > 0).color,
         },
-      ]}
+      ].filter((row) => !hidden.has(row.key))}
     />
   );
 };
-
-const renderTooltipContent = (props: TooltipContentProps<number, string>) => (
-  <ChartTooltip {...props}>
-    {({ payload }) => <ChartTooltipContent payload={payload} />}
-  </ChartTooltip>
-);
 
 const DrawMonthlyIncomeExpensesPlot = ({ data }: { data: PlotData[] }) => {
   const isNarrowViewport = useIsNarrowViewport();
@@ -110,6 +109,7 @@ const DrawMonthlyIncomeExpensesPlot = ({ data }: { data: PlotData[] }) => {
   );
 
   const latest = chartData[chartData.length - 1];
+  const { hidden, toggle } = useHiddenSeries();
 
   const containerRef = useRef<HTMLDivElement>(null);
   const { activeIndex } = useChartScrubber(containerRef, {
@@ -124,70 +124,99 @@ const DrawMonthlyIncomeExpensesPlot = ({ data }: { data: PlotData[] }) => {
   );
 
   return (
-    <div ref={containerRef} className="relative w-full h-full touch-none">
-      {latest && (
-        <ChartKeyValue
-          label={t("summary.plots.netWithDate", { date: latest.dateLabel })}
-          value={
-            <span style={netStyle(latest.net > 0)}>
-              {formatCurrency(latest.net, locale, { compact: true })}
-            </span>
-          }
-        />
-      )}
-      <ResponsiveContainer width="100%" height="100%">
-        <ComposedChart data={chartData} margin={margin}>
-          <CartesianGrid strokeOpacity={0.1} vertical={false} />
-          {scrubbedPoint && (
-            <ReferenceLine
-              x={scrubbedPoint.dateLabel}
-              position="middle"
-              stroke="var(--color-border)"
-              strokeDasharray="3 3"
-              ifOverflow="extendDomain"
+    <div className="flex h-full w-full flex-col">
+      <div ref={containerRef} className="relative min-h-0 w-full flex-1 touch-none">
+        {latest && (
+          <ChartKeyValue
+            label={t("summary.plots.netWithDate", { date: latest.dateLabel })}
+            value={
+              <span style={netStyle(latest.net > 0)}>
+                {formatCurrency(latest.net, locale, { compact: true })}
+              </span>
+            }
+          />
+        )}
+        <ResponsiveContainer width="100%" height="100%">
+          <ComposedChart data={chartData} margin={margin}>
+            <CartesianGrid strokeOpacity={0.1} vertical={false} />
+            {scrubbedPoint && (
+              <ReferenceLine
+                x={scrubbedPoint.dateLabel}
+                position="middle"
+                stroke="var(--color-border)"
+                strokeDasharray="3 3"
+                ifOverflow="extendDomain"
+              />
+            )}
+            <XAxis
+              dataKey="dateLabel"
+              tick={axisTickStyle}
+              className="text-gray-500"
+              tickLine={false}
             />
-          )}
-          <XAxis
-            dataKey="dateLabel"
-            tick={axisTickStyle}
-            className="text-gray-500"
-            tickLine={false}
-          />
-          <YAxis
-            tick={axisTickStyle}
-            className="text-gray-500"
-            tickLine={false}
-            tickFormatter={yTickFormatter}
-            width={margin.left}
-            domain={outlierDomain(chartData.flatMap((d) => [d.income, d.expenses]))}
-            allowDataOverflow
-          />
-          <RechartsTooltip content={renderTooltipContent} />
-          <Bar dataKey="netAbs" fillOpacity={0.4} isAnimationActive={false}>
-            {chartData.map((d) => (
-              <Cell key={"net" + d.date} fill={getColor(d.net > 0 ? "g" : "r")} />
-            ))}
-          </Bar>
-          <Line
-            type="linear"
-            dataKey="expenses"
-            stroke={getColor("r")}
-            strokeWidth={1.5}
-            dot={false}
-            activeDot={activeDotRed}
-            isAnimationActive={false}
-          />
-          <Line
-            type="linear"
-            dataKey="income"
-            stroke={getColor("g")}
-            strokeWidth={1.5}
-            dot={false}
-            activeDot={activeDotGreen}
-            isAnimationActive={false}
-          />
-        </ComposedChart>
-      </ResponsiveContainer>
+            <YAxis
+              tick={axisTickStyle}
+              className="text-gray-500"
+              tickLine={false}
+              tickFormatter={yTickFormatter}
+              width={margin.left}
+              domain={outlierDomain(
+                chartData.flatMap((d) => [
+                  hidden.has("income") ? 0 : d.income,
+                  hidden.has("expenses") ? 0 : d.expenses,
+                ]),
+              )}
+              allowDataOverflow
+            />
+            <RechartsTooltip
+              content={(props: TooltipContentProps<number, string>) => (
+                <ChartTooltip {...props}>
+                  {({ payload }) => <ChartTooltipContent payload={payload} hidden={hidden} />}
+                </ChartTooltip>
+              )}
+            />
+            <Bar
+              dataKey="netAbs"
+              hide={hidden.has("net")}
+              fillOpacity={0.4}
+              isAnimationActive={false}
+            >
+              {chartData.map((d) => (
+                <Cell key={"net" + d.date} fill={getColor(d.net > 0 ? "g" : "r")} />
+              ))}
+            </Bar>
+            <Line
+              type="linear"
+              dataKey="expenses"
+              hide={hidden.has("expenses")}
+              stroke={getColor("r")}
+              strokeWidth={1.5}
+              dot={false}
+              activeDot={activeDotRed}
+              isAnimationActive={false}
+            />
+            <Line
+              type="linear"
+              dataKey="income"
+              hide={hidden.has("income")}
+              stroke={getColor("g")}
+              strokeWidth={1.5}
+              dot={false}
+              activeDot={activeDotGreen}
+              isAnimationActive={false}
+            />
+          </ComposedChart>
+        </ResponsiveContainer>
+      </div>
+      <ToggleLegend
+        items={[
+          { key: "income", label: t("summary.plots.income"), color: getColor("g") },
+          { key: "expenses", label: t("summary.plots.expenses"), color: getColor("r") },
+          { key: "net", label: t("summary.plots.net"), color: "var(--color-muted-foreground)" },
+        ]}
+        hidden={hidden}
+        onToggle={toggle}
+      />
     </div>
   );
 };

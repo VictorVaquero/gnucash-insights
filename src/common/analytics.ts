@@ -15,6 +15,8 @@ export interface ExpenseTx {
   categoryId: string;
   categoryName: string;
   description: string;
+  /** Free-text note on the transaction, when there is one. */
+  notes?: string;
 }
 
 // ---------------------------------------------------------------------------------------
@@ -141,6 +143,24 @@ export const categoryTrends = (txs: ExpenseTx[], end: string): CategoryTrend[] =
 
 const MIN_MONTHS_SEEN = 3;
 const MAX_CV = 0.2;
+/** Two charges are thin evidence, so a yearly bill seen twice has to be steadier. */
+const MAX_CV_TWO_CHARGES = 0.1;
+/** How far back to look for bills that come less often than monthly. */
+const LONG_HISTORY_MONTHS = 36;
+
+/** Months between two charges. */
+type Cadence = 1 | 3 | 6 | 12;
+
+const LONG_CADENCES = [
+  { cadence: 3, minCharges: 3 },
+  { cadence: 6, minCharges: 3 },
+  { cadence: 12, minCharges: 2 },
+] as const;
+
+const monthNumber = (month: string) => Number(month.slice(0, 4)) * 12 + Number(month.slice(5, 7));
+const monthGaps = (months: string[]) =>
+  months.slice(1).map((m, i) => monthNumber(m) - monthNumber(months[i]));
+const distinctMonths = (txs: ExpenseTx[]) => [...new Set(txs.map((t) => t.month))].sort();
 
 export const normalizeDescription = (d: string) => d.trim().toLowerCase().replace(/\s+/g, " ");
 
@@ -156,19 +176,50 @@ export interface RecurringItem {
   lastDate: string;
   firstDate: string;
   monthsSeen: number;
-  /** Annualised cost at the typical amount, assuming one charge per active month. */
+  /** Months between charges: monthly, quarterly, half-yearly or yearly. */
+  cadence: Cadence;
+  /** YYYY-MM when the next charge is expected. */
+  nextDue: string;
+  /** Annualised cost at the typical amount and cadence. */
   annualCost: number;
   /** Total paid across the whole history (not only the window). */
   totalPaid: number;
   /** Relative change of the latest charge vs the typical one before it, null if flat. */
   priceChangePct: number | null;
-  /** Still billed in the most recent months (seen within the last 2 months of `end`). */
+  /** Still billed: the next charge is not overdue by a whole month at `end`. */
   active: boolean;
 }
 
+/** How often a description is charged, with the charges that show it; null if it is no bill. */
+const findCadence = (
+  all: ExpenseTx[],
+  windowStart: string,
+  historyStart: string,
+): { cadence: Cadence; charges: ExpenseTx[] } | null => {
+  const inWindow = all.filter((t) => t.month >= windowStart);
+  if (inWindow.length === 0) return null;
+  const months = distinctMonths(inWindow);
+  // One charge per month: a description that appears many times a month is shopping, not a bill.
+  if (
+    months.length >= MIN_MONTHS_SEEN &&
+    median(monthGaps(months)) <= 1.5 &&
+    inWindow.length <= months.length * 1.5
+  )
+    return { cadence: 1, charges: inWindow };
+
+  const history = all.filter((t) => t.month >= historyStart);
+  const gaps = monthGaps(distinctMonths(history));
+  if (history.length !== gaps.length + 1) return null;
+  const match = LONG_CADENCES.find(
+    (c) => history.length >= c.minCharges && gaps.every((g) => Math.abs(g - c.cadence) <= 1),
+  );
+  return match ? { cadence: match.cadence, charges: history } : null;
+};
+
 /**
- * Finds charges that repeat with a near-constant amount. Uses the last `windowMonths` of
- * history to decide *whether* something is recurring and the whole history for totals.
+ * Finds charges that repeat with a near-constant amount, monthly or less often. Monthly ones
+ * are judged on the last `windowMonths`, longer cycles on the last three years; totals use
+ * the whole history up to `end`.
  */
 export const detectRecurring = (
   txs: ExpenseTx[],
@@ -176,41 +227,39 @@ export const detectRecurring = (
   windowMonths = 12,
 ): RecurringItem[] => {
   const windowStart = shiftMonth(end, -(windowMonths - 1));
+  const historyStart = shiftMonth(end, -(LONG_HISTORY_MONTHS - 1));
   const groups = new Map<string, ExpenseTx[]>();
   for (const tx of txs) {
     const key = normalizeDescription(tx.description);
-    if (!key || tx.amount <= 0) continue;
+    if (!key || tx.amount <= 0 || tx.month > end) continue;
     const g = groups.get(key) ?? [];
     g.push(tx);
     groups.set(key, g);
   }
 
   const out: RecurringItem[] = [];
-  for (const [key, all] of groups) {
-    const inWindow = all.filter((t) => t.month >= windowStart && t.month <= end);
-    const months = new Set(inWindow.map((t) => t.month));
-    if (months.size < MIN_MONTHS_SEEN) continue;
-    // One charge per month: a description that appears many times a month is shopping, not a bill.
-    if (inWindow.length > months.size * 1.5) continue;
+  for (const [key, unsorted] of groups) {
+    const all = [...unsorted].sort((a, b) => a.date.localeCompare(b.date));
+    const found = findCadence(all, windowStart, historyStart);
+    if (!found) continue;
+    const { cadence, charges } = found;
 
-    const amounts = inWindow.map((t) => t.amount);
-    const mu = mean(amounts);
-    if (mu <= 0) continue;
+    const amounts = charges.map((t) => t.amount);
+    if (mean(amounts) <= 0) continue;
     // Judge steadiness on the amounts *before* a price step, so a subscription that just
     // went up is still recognised as a subscription.
-    const sorted = [...inWindow].sort((a, b) => a.date.localeCompare(b.date));
-    const latestTx = sorted[sorted.length - 1];
-    const before = sorted.slice(0, -1).map((t) => t.amount);
+    const latestTx = charges[charges.length - 1];
+    const before = amounts.slice(0, -1);
     const base = before.length >= 2 ? before : amounts;
     const baseMu = mean(base);
-    if (baseMu <= 0 || stddev(base) / baseMu > MAX_CV) continue;
+    const maxCv = charges.length === 2 ? MAX_CV_TWO_CHARGES : MAX_CV;
+    if (baseMu <= 0 || stddev(base) / baseMu > maxCv) continue;
 
     const typical = median(base);
     const priceChangePct =
       before.length >= 2 && Math.abs(latestTx.amount - typical) / typical > 0.03
         ? ((latestTx.amount - typical) / typical) * 100
         : null;
-    const allSorted = [...all].sort((a, b) => a.date.localeCompare(b.date));
 
     out.push({
       key,
@@ -220,12 +269,14 @@ export const detectRecurring = (
       typical,
       latest: latestTx.amount,
       lastDate: latestTx.date,
-      firstDate: allSorted[0].date,
-      monthsSeen: months.size,
-      annualCost: (priceChangePct != null ? latestTx.amount : typical) * 12,
+      firstDate: all[0].date,
+      monthsSeen: distinctMonths(charges).length,
+      cadence,
+      nextDue: shiftMonth(latestTx.month, cadence),
+      annualCost: (priceChangePct != null ? latestTx.amount : typical) * (12 / cadence),
       totalPaid: sumOf(all.map((t) => t.amount)),
       priceChangePct,
-      active: latestTx.month >= shiftMonth(end, -1),
+      active: latestTx.month >= shiftMonth(end, -cadence),
     });
   }
   return out.sort((a, b) => b.annualCost - a.annualCost);
@@ -391,8 +442,33 @@ export const weekdayStats = (txs: ExpenseTx[], from: string, to: string): Weekda
   }));
 };
 
-export const largestTransactions = (txs: ExpenseTx[], limit = 10): ExpenseTx[] =>
-  [...txs].sort((a, b) => b.amount - a.amount).slice(0, limit);
+export interface Purchase extends ExpenseTx {
+  /** Charges in the period under the same name; only the biggest one is listed. */
+  times: number;
+  /** What all of them add up to. */
+  timesTotal: number;
+}
+
+/** The biggest purchases, one line per name so a repeated charge cannot fill the list. */
+export const largestPurchases = (
+  txs: ExpenseTx[],
+  { limit = 8, exclude = new Set<string>() }: { limit?: number; exclude?: Set<string> } = {},
+): Purchase[] => {
+  const groups = new Map<string, Purchase>();
+  let unnamed = 0;
+  for (const tx of [...txs].sort((a, b) => b.amount - a.amount)) {
+    if (tx.amount <= 0) continue;
+    const name = normalizeDescription(tx.description);
+    if (exclude.has(name)) continue;
+    const key = name || `__${(unnamed += 1)}`;
+    const found = groups.get(key);
+    if (found) {
+      found.times += 1;
+      found.timesTotal += tx.amount;
+    } else groups.set(key, { ...tx, times: 1, timesTotal: tx.amount });
+  }
+  return [...groups.values()].slice(0, limit);
+};
 
 // ---------------------------------------------------------------------------------------
 // Forecast
@@ -475,7 +551,7 @@ export interface CategoryStack {
   keys: string[];
   rows: Record<string, number | string>[];
   /** Every category in the range, largest first, for a full ranking. */
-  ranking: { name: string; value: number; share: number }[];
+  ranking: { name: string; value: number; share: number; hidden: boolean }[];
   total: number;
 }
 
@@ -491,6 +567,9 @@ export const categoryStack = (
   top: number,
   otherLabel: string,
   scale: (value: number, month: string) => number = (v) => v,
+  /** Names switched off (a category, or `otherLabel` for the whole rest): not stacked nor
+   * counted in the total. Which categories get their own series does not change. */
+  hidden: ReadonlySet<string> = new Set(),
 ): CategoryStack => {
   const inRange = txs.filter((t) => t.month >= from && t.month <= to);
   const byCategory = new Map<string, number>();
@@ -500,10 +579,12 @@ export const categoryStack = (
       (byCategory.get(t.categoryName) ?? 0) + scale(t.amount, t.month),
     );
   const ranked = [...byCategory.entries()].sort((a, b) => b[1] - a[1]);
-  const total = ranked.reduce((s, [, v]) => s + v, 0);
   const keys = ranked.slice(0, top).map(([name]) => name);
   const hasOther = ranked.length > top;
   const keySet = new Set(keys);
+  const isHidden = (name: string) =>
+    hidden.has(name) || (!keySet.has(name) && hidden.has(otherLabel));
+  const total = ranked.reduce((s, [name, v]) => (isHidden(name) ? s : s + v), 0);
 
   const periods = [...new Set(monthRange(from, to).map((m) => periodKey(m, periodicity)))];
   const rows = new Map<string, Record<string, number | string>>(
@@ -517,14 +598,19 @@ export const categoryStack = (
   );
   for (const t of inRange) {
     const row = rows.get(periodKey(t.month, periodicity));
-    if (!row) continue;
+    if (!row || isHidden(t.categoryName)) continue;
     const key = keySet.has(t.categoryName) ? t.categoryName : otherLabel;
     row[key] = (row[key] as number) + scale(t.amount, t.month);
   }
   return {
     keys: hasOther ? [...keys, otherLabel] : keys,
     rows: [...rows.values()],
-    ranking: ranked.map(([name, value]) => ({ name, value, share: total > 0 ? value / total : 0 })),
+    ranking: ranked.map(([name, value]) => ({
+      name,
+      value,
+      share: total > 0 && !isHidden(name) ? value / total : 0,
+      hidden: isHidden(name),
+    })),
     total,
   };
 };

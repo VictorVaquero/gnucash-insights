@@ -29,6 +29,8 @@ const rec = (over: Partial<RecurringItem>): RecurringItem => ({
   description: "Netflix",
   categoryName: "Fun",
   accountName: "Fun",
+  cadence: 1,
+  nextDue: "2025-01",
   typical: 10,
   latest: 10,
   lastDate: "2024-12-01",

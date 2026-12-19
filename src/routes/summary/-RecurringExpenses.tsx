@@ -42,7 +42,7 @@ export const RecurringExpenses = (props: { className?: string }) => {
               {t("summary.recurring.perYear", { value: money(r.annualCost) })}
             </span>
             <span className="text-xs text-muted-foreground">
-              {t("summary.recurring.perMonth", { value: money(r.typical) })}
+              {t("summary.recurring.perMonth", { value: money(r.annualCost / 12) })}
               {r.priceChangePct != null && r.priceChangePct > 0 && (
                 <span className="ml-1 text-amber-600 dark:text-amber-400">
                   ▲{formatNumber(r.priceChangePct, locale, { digits: 0 })}%

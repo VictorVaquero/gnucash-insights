@@ -28,7 +28,7 @@ import { useTranslation } from "react-i18next";
 import { CategoryHeatmap } from "./-components/CategoryHeatmap";
 import { CategoryTrends } from "./-components/CategoryTrends";
 import { FixedVariablePlot } from "./-components/FixedVariablePlot";
-import { LargestPurchases } from "./-components/LargestPurchases";
+import { PeriodSection } from "./-components/PeriodSection";
 import { TopPayees } from "./-components/TopPayees";
 import { UnusualSpending } from "./-components/UnusualSpending";
 import { WeekdayPlot } from "./-components/WeekdayPlot";
@@ -154,7 +154,7 @@ const Expenses = () => {
     accountsOptions({ db, bookId, accountIds: [dbConfig.expenses] }),
   );
   const { data, isSuccess } = useQuery(yearlyExpensesOptions({ db, bookId, ignoreAccounts }));
-  const { analytics } = useExpenseAnalytics();
+  const { analytics, txs } = useExpenseAnalytics();
 
   // 1. Calculate Year Range
   // Calendar-year span (matches the query's own yearRange), not a fractional
@@ -212,6 +212,7 @@ const Expenses = () => {
       {analytics && (
         <>
           <UnusualSpending anomalies={analytics.anomalies} />
+          <PeriodSection txs={txs} end={analytics.end} />
           <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
             <CategoryTrends trends={analytics.trends} />
             <FixedVariablePlot
@@ -227,10 +228,7 @@ const Expenses = () => {
           />
           <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
             <TopPayees payees={analytics.payees} />
-            <div className="flex flex-col gap-6">
-              <WeekdayPlot stats={analytics.weekdays} />
-              <LargestPurchases txs={analytics.largest} />
-            </div>
+            <WeekdayPlot stats={analytics.weekdays} />
           </div>
         </>
       )}
