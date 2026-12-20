@@ -313,3 +313,35 @@ describe("marketGrowth", () => {
     expect(marketGrowth(0, 0.1, 12)).toBe(0);
   });
 });
+
+describe("detectRecurring account bills", () => {
+  const months = lastMonths("2024-06", 6);
+  const charge = (month: string, amount: number, description: string, day = "05") =>
+    tx({ month, date: `${month}-${day}`, amount, description, accountName: "Gym" });
+
+  it("joins one bill written under several names", () => {
+    const names = ["Gym", "Gym", "VivaGym", "VivaGym", "Gimnasio", "Sports centre"];
+    const txs = months.map((m, i) => charge(m, 30, names[i]));
+    const found = detectRecurring(txs, "2024-06");
+    expect(found).toHaveLength(1);
+    expect(found[0]).toMatchObject({ key: "account:a", description: "Gym", annualCost: 360 });
+    expect(largestPurchases(txs, { exclude: new Set(["account:a"]) })).toHaveLength(0);
+  });
+
+  it("adds up a bill paid in two goes each month", () => {
+    const txs = months.flatMap((m) => [charge(m, 20, "Mobile"), charge(m, 10, "Mobile", "25")]);
+    const [item] = detectRecurring(txs, "2024-06");
+    expect(item).toMatchObject({ typical: 30, annualCost: 360, priceChangePct: null });
+  });
+
+  it("does not take frequent orders of changing amounts for a bill", () => {
+    const amounts = [18, 31, 24, 15, 37, 22, 27, 19, 33, 16, 29, 25];
+    const txs = amounts.map((a, i) => charge(months[i >> 1], a, `Order ${i}`, i % 2 ? "20" : "05"));
+    expect(detectRecurring(txs, "2024-06")).toHaveLength(0);
+  });
+
+  it("keeps two bills of one account apart", () => {
+    const txs = months.flatMap((m) => [charge(m, 12, "Netflix"), charge(m, 10, "Spotify", "20")]);
+    expect(detectRecurring(txs, "2024-06").map((r) => r.key)).toEqual(["netflix", "spotify"]);
+  });
+});

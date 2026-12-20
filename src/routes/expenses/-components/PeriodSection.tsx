@@ -3,10 +3,9 @@ import { useTranslation } from "react-i18next";
 
 import { detectRecurring, type ExpenseTx, type StackPeriodicity } from "@/common/analytics";
 import { comparableMonths, periodMonths, periodOf, shiftPeriod } from "@/common/periods";
-import { PeriodicityTabs } from "@/components/PeriodicityTabs";
-import { Button } from "@/components/ui/button";
 
 import { LargestPurchases } from "./LargestPurchases";
+import { PeriodPicker } from "./PeriodPicker";
 import { RecurringPanel } from "./RecurringPanel";
 import { SpendTreemap } from "./SpendTreemap";
 import { usePeriodLabel } from "./usePeriodLabel";
@@ -37,41 +36,18 @@ export const PeriodSection = (props: { txs: ExpenseTx[]; end: string }) => {
   return (
     <section aria-label={t("expenses.period.title")} className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <PeriodicityTabs
-          activeMode={periodicity}
-          onChange={(p) => {
+        <h2 className="text-lg font-semibold">{t("expenses.period.title")}</h2>
+        <PeriodPicker
+          periodicity={periodicity}
+          onPeriodicity={(p) => {
             setPeriodicity(p);
             setBack(0);
           }}
+          label={label(key)}
+          note={unfinished ? t("expenses.period.unfinished") : undefined}
+          onPrevious={months[0] > first ? () => setBack(back + 1) : undefined}
+          onNext={back > 0 ? () => setBack(back - 1) : undefined}
         />
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            aria-label={t("expenses.period.previous")}
-            disabled={months[0] <= first}
-            onClick={() => setBack(back + 1)}
-          >
-            ‹
-          </Button>
-          <p className="min-w-36 text-center text-sm font-semibold" aria-live="polite">
-            {label(key)}
-            {unfinished && (
-              <span className="block text-xs font-normal text-muted-foreground">
-                {t("expenses.period.unfinished")}
-              </span>
-            )}
-          </p>
-          <Button
-            variant="outline"
-            size="sm"
-            aria-label={t("expenses.period.next")}
-            disabled={back === 0}
-            onClick={() => setBack(back - 1)}
-          >
-            ›
-          </Button>
-        </div>
       </div>
 
       <SpendTreemap

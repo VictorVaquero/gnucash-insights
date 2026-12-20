@@ -7,7 +7,7 @@ import {
   detectRecurring,
   fixedVsVariable,
   lastMonths,
-  normalizeDescription,
+  billKey,
   shiftMonth,
   topPayees,
   weekdayStats,
@@ -34,7 +34,7 @@ export const useExpenseAnalytics = () => {
 
     const last12 = recent.reduce((s, t) => s + t.amount, 0);
     const fixed12 = recent
-      .filter((t) => recurringKeys.has(normalizeDescription(t.description)))
+      .filter((t) => recurringKeys.has(billKey(t, recurringKeys)))
       .reduce((s, t) => s + t.amount, 0);
 
     // Year to date vs the same months of last year (comparing with a full year is misleading).

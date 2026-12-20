@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 
 import { useHiddenSeries } from "@/hooks/useHiddenSeries";
 import type { ExpenseTx } from "@/common/analytics";
+import { categoryColors } from "@/common/categoryColors";
 import { breakdown, type BreakdownNode, type BreakdownPath } from "@/common/breakdown";
 import { squarify } from "@/common/treemap";
 import { formatCurrency, formatNumber, useIsNarrowViewport } from "@/common/utils";
@@ -63,6 +64,9 @@ export const SpendTreemap = (props: {
   const [width, height] = isNarrow ? [100, 120] : [250, 100];
   const rects = squarify(shown, width, height);
   const max = shown[0]?.value ?? 0;
+  // Inside a category everything wears its hue, so the colour says where you are.
+  const colorOfCategory = categoryColors(props.txs);
+  const colorOf = (key: string) => colorOfCategory(path.categoryId ?? key);
 
   const canOpen = !path.accountId;
   const open = (node: BreakdownNode) =>
@@ -155,8 +159,8 @@ export const SpendTreemap = (props: {
                       top: `${(r.y / height) * 100}%`,
                       width: `${(r.width / width) * 100}%`,
                       height: `${(r.height / height) * 100}%`,
-                      // One hue; area carries the amount, the tint only reinforces it.
-                      backgroundColor: `color-mix(in srgb, var(--brand) ${Math.round(14 + (r.item.value / max) * 30)}%, var(--background))`,
+                      // Hue says which category; the tint only reinforces the area.
+                      backgroundColor: `color-mix(in srgb, ${colorOf(r.item.key)} ${Math.round(30 + (r.item.value / max) * 25)}%, var(--background))`,
                     }}
                   >
                     {big && (
@@ -191,7 +195,14 @@ export const SpendTreemap = (props: {
                       n.hidden && "text-muted-foreground line-through",
                     )}
                   >
-                    <span className="truncate">{n.name || t("expenses.treemap.unnamed")}</span>
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      <span
+                        aria-hidden
+                        className="size-2 shrink-0 rounded-full"
+                        style={{ backgroundColor: n.hidden ? "transparent" : colorOf(n.key) }}
+                      />
+                      <span className="truncate">{n.name || t("expenses.treemap.unnamed")}</span>
+                    </span>
                     <span className="flex shrink-0 gap-2 tabular-nums">
                       <span className="font-semibold">{money(n.value)}</span>
                       <Change pct={n.changePct} className="w-14 text-right text-muted-foreground" />

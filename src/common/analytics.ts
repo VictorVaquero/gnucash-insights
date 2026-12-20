@@ -147,6 +147,12 @@ const MAX_CV = 0.2;
 const MAX_CV_TWO_CHARGES = 0.1;
 /** How far back to look for bills that come less often than monthly. */
 const LONG_HISTORY_MONTHS = 36;
+/** An account that is one bill under changing names: seen for a while, few charges, steady. */
+const MIN_ACCOUNT_MONTHS = 4;
+const MAX_ACCOUNT_CHARGES_PER_MONTH = 2.2;
+const MAX_ACCOUNT_CV = 0.35;
+/** Above this many charges a month, the amounts themselves have to repeat. */
+const SPLIT_CHARGES_PER_MONTH = 1.25;
 
 /** Months between two charges. */
 type Cadence = 1 | 3 | 6 | 12;
@@ -163,6 +169,12 @@ const monthGaps = (months: string[]) =>
 const distinctMonths = (txs: ExpenseTx[]) => [...new Set(txs.map((t) => t.month))].sort();
 
 export const normalizeDescription = (d: string) => d.trim().toLowerCase().replace(/\s+/g, " ");
+
+/** The bill a split belongs to: its account when that is billed as a whole, else its name. */
+export const billKey = (tx: ExpenseTx, keys: ReadonlySet<string>) => {
+  const account = `account:${tx.accountId}`;
+  return keys.has(account) ? account : normalizeDescription(tx.description);
+};
 
 export interface RecurringItem {
   key: string;
@@ -216,10 +228,124 @@ const findCadence = (
   return match ? { cadence: match.cadence, charges: history } : null;
 };
 
+const groupBy = (txs: ExpenseTx[], keyOf: (tx: ExpenseTx) => string) => {
+  const groups = new Map<string, ExpenseTx[]>();
+  for (const tx of txs) {
+    const key = keyOf(tx);
+    if (!key) continue;
+    const g = groups.get(key) ?? [];
+    g.push(tx);
+    groups.set(key, g);
+  }
+  for (const g of groups.values()) g.sort((a, b) => a.date.localeCompare(b.date));
+  return groups;
+};
+
+/** Describes a bill from its charges, or returns null if their amounts are too unsteady. */
+const toItem = (
+  key: string,
+  { cadence, charges }: { cadence: Cadence; charges: ExpenseTx[] },
+  all: ExpenseTx[],
+  end: string,
+  maxCv = charges.length === 2 ? MAX_CV_TWO_CHARGES : MAX_CV,
+): RecurringItem | null => {
+  const amounts = charges.map((t) => t.amount);
+  if (mean(amounts) <= 0) return null;
+  // Judge steadiness on the amounts *before* a price step, so a subscription that just
+  // went up is still recognised as a subscription.
+  const latestTx = charges[charges.length - 1];
+  const before = amounts.slice(0, -1);
+  const base = before.length >= 2 ? before : amounts;
+  const baseMu = mean(base);
+  if (baseMu <= 0 || stddev(base) / baseMu > maxCv) return null;
+
+  const typical = median(base);
+  const priceChangePct =
+    before.length >= 2 && Math.abs(latestTx.amount - typical) / typical > 0.03
+      ? ((latestTx.amount - typical) / typical) * 100
+      : null;
+
+  return {
+    key,
+    description: latestTx.description.trim(),
+    categoryName: latestTx.categoryName,
+    accountName: latestTx.accountName,
+    typical,
+    latest: latestTx.amount,
+    lastDate: latestTx.date,
+    firstDate: all[0].date,
+    monthsSeen: distinctMonths(charges).length,
+    cadence,
+    nextDue: shiftMonth(latestTx.month, cadence),
+    annualCost: (priceChangePct != null ? latestTx.amount : typical) * (12 / cadence),
+    totalPaid: sumOf(all.map((t) => t.amount)),
+    priceChangePct,
+    active: latestTx.month >= shiftMonth(end, -cadence),
+  };
+};
+
+/** Whether most charges are one of two amounts, as with a bill and unlike with orders. */
+const repeatsAmounts = (txs: ExpenseTx[]) => {
+  let left = txs.map((t) => t.amount);
+  for (let i = 0; i < 2 && left.length > 0; i += 1) {
+    const near = (a: number) => left.filter((b) => Math.abs(a - b) <= a * 0.05).length;
+    const common = left.reduce((best, a) => (near(a) > near(best) ? a : best));
+    left = left.filter((b) => Math.abs(common - b) > common * 0.05);
+  }
+  return left.length <= txs.length * 0.25;
+};
+
+/**
+ * A whole account as one monthly bill ("Gym", "Mobile"): for bills written down under
+ * several names or paid in two goes. An account holding two bills side by side is left alone.
+ */
+const accountBill = (all: ExpenseTx[], end: string, windowStart: string, historyStart: string) => {
+  const inWindow = all.filter((t) => t.month >= windowStart);
+  const months = distinctMonths(inWindow);
+  if (
+    months.length < MIN_ACCOUNT_MONTHS ||
+    median(monthGaps(months)) > 1.5 ||
+    inWindow.length > months.length * MAX_ACCOUNT_CHARGES_PER_MONTH
+  )
+    return null;
+
+  const named = [...groupBy(all, (t) => normalizeDescription(t.description)).values()]
+    .filter((g) => findCadence(g, windowStart, historyStart))
+    .map((g) => new Set(g.map((t) => t.month)));
+  const sideBySide = named.some((a, i) =>
+    named.slice(i + 1).some((b) => [...a].filter((m) => b.has(m)).length >= 2),
+  );
+  if (sideBySide) return null;
+  if (inWindow.length > months.length * SPLIT_CHARGES_PER_MONTH && !repeatsAmounts(inWindow))
+    return null;
+
+  const monthly = months.map((month) => {
+    const charges = inWindow.filter((t) => t.month === month);
+    return { ...charges[charges.length - 1], amount: sumOf(charges.map((t) => t.amount)) };
+  });
+  const item = toItem(
+    `account:${all[0].accountId}`,
+    { cadence: 1, charges: monthly },
+    all,
+    end,
+    MAX_ACCOUNT_CV,
+  );
+  if (!item) return null;
+  // Paid in several goes, a month still under way would read as a price drop.
+  const split = inWindow.length > months.length;
+  return {
+    ...item,
+    description: item.accountName,
+    priceChangePct: split ? null : item.priceChangePct,
+    annualCost: split ? item.typical * 12 : item.annualCost,
+  };
+};
+
 /**
  * Finds charges that repeat with a near-constant amount, monthly or less often. Monthly ones
  * are judged on the last `windowMonths`, longer cycles on the last three years; totals use
- * the whole history up to `end`.
+ * the whole history up to `end`. Accounts that are a single bill are taken whole, the other
+ * charges are grouped by description.
  */
 export const detectRecurring = (
   txs: ExpenseTx[],
@@ -228,56 +354,22 @@ export const detectRecurring = (
 ): RecurringItem[] => {
   const windowStart = shiftMonth(end, -(windowMonths - 1));
   const historyStart = shiftMonth(end, -(LONG_HISTORY_MONTHS - 1));
-  const groups = new Map<string, ExpenseTx[]>();
-  for (const tx of txs) {
-    const key = normalizeDescription(tx.description);
-    if (!key || tx.amount <= 0 || tx.month > end) continue;
-    const g = groups.get(key) ?? [];
-    g.push(tx);
-    groups.set(key, g);
-  }
+  const paid = txs.filter((t) => t.amount > 0 && t.month <= end);
 
   const out: RecurringItem[] = [];
-  for (const [key, unsorted] of groups) {
-    const all = [...unsorted].sort((a, b) => a.date.localeCompare(b.date));
+  const whole = new Set<string>();
+  for (const [accountId, all] of groupBy(paid, (t) => t.accountId)) {
+    const item = accountBill(all, end, windowStart, historyStart);
+    if (!item) continue;
+    out.push(item);
+    whole.add(accountId);
+  }
+
+  const rest = paid.filter((t) => !whole.has(t.accountId));
+  for (const [key, all] of groupBy(rest, (t) => normalizeDescription(t.description))) {
     const found = findCadence(all, windowStart, historyStart);
-    if (!found) continue;
-    const { cadence, charges } = found;
-
-    const amounts = charges.map((t) => t.amount);
-    if (mean(amounts) <= 0) continue;
-    // Judge steadiness on the amounts *before* a price step, so a subscription that just
-    // went up is still recognised as a subscription.
-    const latestTx = charges[charges.length - 1];
-    const before = amounts.slice(0, -1);
-    const base = before.length >= 2 ? before : amounts;
-    const baseMu = mean(base);
-    const maxCv = charges.length === 2 ? MAX_CV_TWO_CHARGES : MAX_CV;
-    if (baseMu <= 0 || stddev(base) / baseMu > maxCv) continue;
-
-    const typical = median(base);
-    const priceChangePct =
-      before.length >= 2 && Math.abs(latestTx.amount - typical) / typical > 0.03
-        ? ((latestTx.amount - typical) / typical) * 100
-        : null;
-
-    out.push({
-      key,
-      description: latestTx.description.trim(),
-      categoryName: latestTx.categoryName,
-      accountName: latestTx.accountName,
-      typical,
-      latest: latestTx.amount,
-      lastDate: latestTx.date,
-      firstDate: all[0].date,
-      monthsSeen: distinctMonths(charges).length,
-      cadence,
-      nextDue: shiftMonth(latestTx.month, cadence),
-      annualCost: (priceChangePct != null ? latestTx.amount : typical) * (12 / cadence),
-      totalPaid: sumOf(all.map((t) => t.amount)),
-      priceChangePct,
-      active: latestTx.month >= shiftMonth(end, -cadence),
-    });
+    const item = found && toItem(key, found, all, end);
+    if (item) out.push(item);
   }
   return out.sort((a, b) => b.annualCost - a.annualCost);
 };
@@ -301,7 +393,7 @@ export const fixedVsVariable = (
   const fixed = new Map<string, number>();
   const variable = new Map<string, number>();
   for (const tx of txs) {
-    const target = recurringKeys.has(normalizeDescription(tx.description)) ? fixed : variable;
+    const target = recurringKeys.has(billKey(tx, recurringKeys)) ? fixed : variable;
     target.set(tx.month, (target.get(tx.month) ?? 0) + tx.amount);
   }
   return months.map((month) => ({
@@ -459,7 +551,7 @@ export const largestPurchases = (
   for (const tx of [...txs].sort((a, b) => b.amount - a.amount)) {
     if (tx.amount <= 0) continue;
     const name = normalizeDescription(tx.description);
-    if (exclude.has(name)) continue;
+    if (exclude.has(billKey(tx, exclude))) continue;
     const key = name || `__${(unnamed += 1)}`;
     const found = groups.get(key);
     if (found) {

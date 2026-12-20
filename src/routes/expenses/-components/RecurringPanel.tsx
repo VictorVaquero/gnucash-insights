@@ -6,7 +6,7 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 import { ToggleLegend } from "@/components/charts/ToggleLegend";
 import { useHiddenSeries } from "@/hooks/useHiddenSeries";
 import {
-  normalizeDescription,
+  billKey,
   type ExpenseTx,
   type RecurringItem,
   type StackPeriodicity,
@@ -57,10 +57,11 @@ export const RecurringPanel = (props: {
     const inPeriod = new Set(months);
     const paid = new Map<string, number>();
     let periodTotal = 0;
+    const billKeys = new Set(recurring.map((r) => r.key));
     for (const tx of txs) {
       if (!inPeriod.has(tx.month)) continue;
       periodTotal += tx.amount;
-      const key = normalizeDescription(tx.description);
+      const key = billKey(tx, billKeys);
       paid.set(key, (paid.get(key) ?? 0) + tx.amount);
     }
     // Stopped bills stay listed only while the period still shows a charge for them.
@@ -79,7 +80,7 @@ export const RecurringPanel = (props: {
     const periods = periodsBetween(first, end, periodicity).slice(-BARS[periodicity]);
     const rows = new Map(periods.map((p) => [p, new Map<string, number>()]));
     for (const tx of txs) {
-      const key = normalizeDescription(tx.description);
+      const key = billKey(tx, keys);
       const row = tx.month <= end ? rows.get(periodOf(tx.month, periodicity)) : undefined;
       if (!row || !keys.has(key)) continue;
       const name = nameOf.get(key) ?? other;
