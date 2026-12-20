@@ -66,32 +66,12 @@ export const AvailableChartColors: AvailableChartColorsKeys[] = Object.keys(
   chartColors,
 ) as AvailableChartColorsKeys[];
 
+/** One colour per category, by position, so that a legend built from the same lists matches. */
 export const constructCategoryColors = (
   categories: string[],
   colors: AvailableChartColorsKeys[],
-  seed = 42,
-): Map<string, AvailableChartColorsKeys> => {
-  const categoryColors = new Map<string, AvailableChartColorsKeys>();
-
-  // Deterministic hash function
-  const getHash = (str: string, s: number) => {
-    let hash = s;
-    for (let i = 0; i < str.length; i++) {
-      hash = (hash << 5) - hash + str.charCodeAt(i);
-      hash |= 0;
-    }
-    return Math.abs(hash);
-  };
-
-  categories.forEach((category) => {
-    const idHash = getHash(category, seed);
-    const colorIndex = idHash % colors.length;
-
-    categoryColors.set(category, colors[colorIndex]);
-  });
-
-  return categoryColors;
-};
+): Map<string, AvailableChartColorsKeys> =>
+  new Map(categories.map((category, i) => [category, colors[i % colors.length]]));
 
 export const getColorClassName = (color: AvailableChartColorsKeys, type: ColorUtility): string => {
   const fallbackColor = {
